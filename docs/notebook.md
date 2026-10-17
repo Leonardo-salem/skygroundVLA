@@ -19,3 +19,26 @@ Qwen3.5-4B 6.2% success, frontier models 46 to 64%, NAVER's fine-tuned 2B 31.2%;
 RGB-thermal grounding benchmark exists.
 decision: by the owner's choice published baselines are not reproduced; their scoring code is ported exactly and
 tested on hand-made cases. Next: D1 on RefDrone.
+
+## 2026-10-17 20:43  D1: RefDrone's published columns, read from the paper
+config: arXiv 2502.00392 v1, v2 and v3 (24 Nov 2025, the CVPR 2026 Findings version); RefDrone's config scores
+`RefDrone_test_mdetr.json`, so the paper's numbers are test.
+result: the four numbers noted in D0 (NGDINO-B 44.08 / 62.59 / 68.20 / 57.22) are v3 Table 7: accuracy on small,
+medium and large objects, and overall Acc_inst. The main fine-tuning table (v3 Table 3) reports F1_inst / Acc_inst
+/ F1_img / Acc_img: NGDINO-B 72.51 / 57.22 / 57.84 / 42.54, NGDINO-T 71.11 / 55.52 / 56.51 / 41.20, GDINO-B
+69.75 / 53.95 / 56.95 / 41.81. Zero-shot (Table 2): Qwen3-VL-4B 48.68 / 32.31 / 47.78 / 32.28, Qwen3-VL-8B
+51.66 / 35.13 / 46.36 / 31.85, Rex-Omni 3B 54.06 / 37.10 / 43.90 / 28.52, best Qwen3-VL-235B 58.79 / 41.93 /
+52.16 / 36.89. v1 and v2 had far lower fine-tuned numbers (NGDINO-B 34.44 / 21.76 / 34.01 / 23.89); v3 is the one
+to compare with.
+decision: D1 passes when all four, F1_inst, Acc_inst, F1_img and Acc_img, are above NGDINO-B (72.51 / 57.22 /
+57.84 / 42.54) on test, read once for the final model. The paper calls an image-level mismatch an FP, the code an
+FN; Acc and F1 come out the same either way.
+
+## 2026-10-17 20:43  D1: RefDrone loader and dev split
+config: `skyground_vla/data/refdrone.py`; dev = `random.Random(0).sample` of 10% of the 6,407 official train images
+(641) with all their expressions, listed in `skyground_vla/data/refdrone_dev.txt` (`scripts/refdrone_dev_split.py`).
+result: train 11,701 expressions (605 no-target, 18 with more than 40 targets), dev 1,321 (78 no-target), val 1,428,
+test 3,432. All 7 val no-target expressions have an empty caption, so val says nothing about "no match"; dev
+carries that. Otherwise clean: no missing image, json sizes match the files, no image in two splits.
+decision: the official files are used as they are; decisions on val + dev as planned.
+notes: ruff's exclude "data" also skipped `skyground_vla/data/`; now anchored to the repo root.
