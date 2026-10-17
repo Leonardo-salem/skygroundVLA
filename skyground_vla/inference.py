@@ -1,4 +1,4 @@
-"""Model inputs from samples, and batched generation."""
+"""Model inputs from samples, batched generation, and answers to boxes."""
 
 from concurrent.futures import ThreadPoolExecutor
 
@@ -34,15 +34,20 @@ def load_images(sample: dict) -> list[Image.Image]:
     return [Image.open(sample["sensors"]["rgb"]).convert("RGB")]
 
 
-def prompt_text(processor, sample: dict, n_images: int) -> str:
+def prompt_text(processor, sample: dict, n_images: int, answer: str = "json") -> str:
     return processor.apply_chat_template(
-        prompts.messages(sample["expr"], n_images), tokenize=False, add_generation_prompt=True, enable_thinking=False
+        prompts.messages(sample["expr"], n_images, answer),
+        tokenize=False,
+        add_generation_prompt=True,
+        enable_thinking=False,
     )
 
 
 @torch.no_grad()
-def generate(model, processor, samples: list[dict], batch_size: int, max_new_tokens: int) -> list[dict]:
-    """Raw answer text and visual token count per sample, greedy."""
+def predict(
+    model, processor, samples: list[dict], batch_size: int, max_new_tokens: int, answer: str = "json"
+) -> list[dict]:
+    """Greedy answer per sample: raw text, boxes in original pixels (None if unparsed), token counts."""
     # The config's only eos is <|endoftext|>; without <|im_end|> a model can run on into a made-up new turn.
     eos = processor.tokenizer.convert_tokens_to_ids(["<|im_end|>", "<|endoftext|>"])
     pool = ThreadPoolExecutor(8)
@@ -50,7 +55,7 @@ def generate(model, processor, samples: list[dict], batch_size: int, max_new_tok
     for i in range(0, len(samples), batch_size):
         batch = samples[i : i + batch_size]
         images = list(pool.map(load_images, batch))
-        texts = [prompt_text(processor, s, len(ims)) for s, ims in zip(batch, images, strict=True)]
+        texts = [prompt_text(processor, s, len(ims), answer) for s, ims in zip(batch, images, strict=True)]
         inputs = processor(
             text=texts, images=[im for ims in images for im in ims], padding=True, return_tensors="pt"
         ).to(model.device)
@@ -65,6 +70,9 @@ def generate(model, processor, samples: list[dict], batch_size: int, max_new_tok
         answers = processor.batch_decode(new, skip_special_tokens=True)
         n_new = (~torch.isin(new, torch.tensor(eos + [processor.tokenizer.pad_token_id], device=new.device))).sum(1)
         vis = (inputs["image_grid_thw"].prod(-1) // 4).view(len(batch), -1).sum(-1)
-        for text, n, v in zip(answers, n_new.tolist(), vis.tolist(), strict=True):
-            out.append({"raw": text, "new_tokens": n, "vis_tokens": v})
+        for ims, text, n, v in zip(images, answers, n_new.tolist(), vis.tolist(), strict=True):
+            boxes = prompts.parse(text, answer)
+            w, h = ims[0].size
+            pred = None if boxes is None else [prompts.from_model(b, w, h) for b in boxes]
+            out.append({"raw": text, "pred": pred, "new_tokens": n, "vis_tokens": v})
     return out
