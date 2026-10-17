@@ -114,3 +114,14 @@ across the image until the 1,024-token limit and hold their batch of 32 there.
 decision: in the full run the evals at 400 / 800 / 1,200 use fixed 400-expression subsets of val and dev (batch 64),
 enough for the broken-run check; the last step is scored on the full splits with eval.py and the merged adapter, as
 deployed, the same path as the zero-shot numbers. The rules of 21:06 are unchanged.
+
+## 2026-10-17 22:36  D1: zero-shot errors broken down (#20)
+config: `scripts/breakdown.py` on the 1 MP and 2 MP zero-shot val predictions (#12). Sizes by COCO area thresholds
+(32², 96² px): RefDrone's code has no size split, so these are not the paper's Table 7 columns.
+result (1 MP; 2 MP within a point everywhere): image accuracy 52.9% on single-target expressions (439) but with 2.0
+boxes per target; 12.4% with 2-3 targets (557), 4.6% with 4-6 (284), 1.0% with 7-10 (105), 0 with 11 or more (36).
+Wrong answers: 468 with too many boxes, 484 too few, 161 right count but wrong boxes, none unparsed. Target recall
+(any box at IoU >= 0.5): small 32.4% of 1,961 targets, medium 58.8% of 2,331, large 73.1% of 442; at 2 MP small
+stays at 32.0%.
+notes: small objects are 41% of val's targets and the zero-shot model finds a third of them; more pixels did not
+change that. Multi-target expressions are where image accuracy collapses. Both are what fine-tuning has to fix.
