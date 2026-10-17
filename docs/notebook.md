@@ -86,3 +86,12 @@ rules:
 notes: thermoground's notebook says "216 LLM linears"; the pattern matches 248 (24 Gated DeltaNet layers x 5, 8
 attention layers x 4, 32 MLPs x 3), and r 16 on those 248 gives 32.46M parameters, thermoground's logged 32.5M
 trainable. So it trained all 248; 216 was a miscount.
+
+## 2026-10-17 21:39  D1: zero-shot val at 1 MP (probe, first half)
+config: `runs/d1_zs_pixels.sh`, val_px1000000: Qwen3.5-4B zero-shot, `prompts.FIND`, 1 MP cap, batch 32, greedy,
+1,024 new tokens; 1,428 expressions.
+result: F1_inst 39.99 / Acc_inst 24.99 / F1_img 36.14 / Acc_img 22.06. Parse 100%; 114 answers (8%) hit the token
+limit. Instance TP 2,308, FP 4,502, FN 2,426: the main error is extra boxes. Image level: all 7 no-target (empty
+caption) expressions got boxes. 0.57 samples/s, 847 visual tokens, 216 new tokens on average, peak 16.4 GB.
+notes: below the paper's zero-shot Qwen3-VL-4B (48.68 / 32.31 / 47.78 / 32.28, test, VLMEvalKit prompt); a different
+model, prompt and split, so not a like-for-like comparison. 2 MP half running.
