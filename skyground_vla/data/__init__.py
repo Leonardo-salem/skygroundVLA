@@ -18,4 +18,8 @@ __all__ = ["ROOT", "load"]
 
 def load(name: str, split: str) -> list[dict]:
     """Samples of one split of one dataset."""
+    if name == "refdrone":
+        from skyground_vla.data import refdrone
+
+        return refdrone.load(split)
     raise ValueError(f"unknown dataset: {name}")
