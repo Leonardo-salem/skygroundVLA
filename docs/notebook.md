@@ -95,3 +95,13 @@ limit. Instance TP 2,308, FP 4,502, FN 2,426: the main error is extra boxes. Ima
 caption) expressions got boxes. 0.57 samples/s, 847 visual tokens, 216 new tokens on average, peak 16.4 GB.
 notes: below the paper's zero-shot Qwen3-VL-4B (48.68 / 32.31 / 47.78 / 32.28, test, VLMEvalKit prompt); a different
 model, prompt and split, so not a like-for-like comparison. 2 MP half running.
+
+## 2026-10-17 22:26  D1: pixel cap probe, 2 MP and decision (#12)
+config: `runs/d1_zs_pixels.sh`, val_px2000000, otherwise as the 1 MP half.
+result: F1_inst 40.43 / Acc_inst 25.33 / F1_img 36.61 / Acc_img 22.41 (1 MP: 39.99 / 24.99 / 36.14 / 22.06). Parse
+100%, 119 at the token limit; 0.51 samples/s, 928 visual tokens, peak 21.6 GB. Paired image-level McNemar: 41
+expressions right only at 1 MP, 46 only at 2 MP, p = 0.67.
+decision: 1 MP for training, by the rule (+0.44 F1_inst is under the 1.0-point bar).
+notes: the rule's reasoning was off on cost: 1,064 of the 1,428 val expressions are on 1-2 MP images, so a 2 MP cap
+is close to native resolution and costs ~10% more visual tokens, not twice as many. Native resolution is a
+candidate variant if the error analysis (#15) shows small objects are the main failure.
