@@ -1,0 +1,21 @@
+"""Datasets. Every loader returns samples in one schema, so models, training and metrics never depend on a dataset:
+
+    {"dataset": str, "split": str,
+     "sensors": {"rgb": path, "tir": path, ...},   # one image file per sensor, co-registered
+     "expr": str,                                   # the referring expression
+     "targets": [[x1, y1, x2, y2], ...],            # original pixels; [] means nothing matches
+     ...}                                           # dataset metadata
+
+Adding a dataset: see the recipe in docs/architecture.md.
+"""
+
+import os
+
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data")
+
+__all__ = ["ROOT", "load"]
+
+
+def load(name: str, split: str) -> list[dict]:
+    """Samples of one split of one dataset."""
+    raise ValueError(f"unknown dataset: {name}")

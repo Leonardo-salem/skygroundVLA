@@ -1,0 +1,13 @@
+# Data and checkpoints
+
+Everything lives on the volume mounted at `data/` (not in git). Sizes as downloaded.
+
+| Name | What | Source | Licence | Location | Size |
+|---|---|---|---|---|---|
+| RefDrone | referring expressions on drone images (one, several or no target); train / val / test json, test also as base64 tsv | huggingface.co/datasets/sunzc-sunny/RefDrone | CC BY 4.0 | `data/refdrone/annotations` | 0.9 GB |
+| VisDrone2019-DET | the images RefDrone uses (8,629) | huggingface.co/datasets/Voxel51/VisDrone2019-DET | CC BY-NC-SA 3.0 (research only) | `data/refdrone/visdrone/data` | 2.1 GB |
+| DroneVehicle | 28,439 aerial RGB-infrared pairs with vehicle boxes | huggingface.co/datasets/McCheng/DroneVehicle (mirror of github.com/VisDrone/DroneVehicle) | not stated | `data/dronevehicle` | 14 GB |
+| NGDINO checkpoints | RefDrone's published models (T, B, 5 and 50 epochs) | huggingface.co/sunzc-sunny/ngdino | not stated | `data/ngdino` | 13 GB |
+| RefDrone code | the benchmark's MMDetection code, for reference | github.com/sunzc-sunny/refdrone @ 86314ec | see repo | `data/refdrone-code` | 42 MB |
+| Qwen/Qwen3.5-4B | base model | huggingface.co, revision in `skyground_vla/__init__.py` | Qwen licence | `data/hf` | about 9 GB |
+| thermoground adapters | trained LoRA adapters (S2, fast model, ...) | thermoground v1.0-phase1 | same as thermoground | `~/thermoground/data/backup_adapters` (read only) | 1.8 GB |

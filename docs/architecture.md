@@ -1,0 +1,40 @@
+# Architecture
+
+One page: what lives where and how data flows. Update it in every PR that changes the structure.
+
+## Flow
+
+    dataset files ──> data.load(name, split) ──> samples (one schema) ──> prompts + inference ──> answers
+                                                         │                                          │
+                                                         └──────── metrics.<scheme>.score() <───────┘
+
+- `skyground_vla/data/`: one module per dataset. Every loader returns the same sample schema (documented in
+  `data/__init__.py`): `sensors` maps a sensor name to an image file, `targets` is a list of boxes in original pixels
+  (empty when nothing matches). Nothing downstream knows which dataset a sample came from.
+- `skyground_vla/metrics/`: one module per scoring scheme, ported exactly from the benchmark's own code, each with
+  hand-made test cases.
+- `prompts.py`: what the model is asked and how its answer is written and parsed (answer formats).
+- `inference.py`: images to model inputs, batched generation, answers to boxes.
+- `train.py`, `eval.py`: thin command-line tools; `runs/<name>.sh` holds the exact command of every run.
+
+Planned for the simulator stages (D4-D6), added when their first module arrives: `sim/` (simulator clients),
+`control/` (tracker, follow controller), `agents/` (the VLA policy), `scenarios/` (task suites).
+
+## Recipes
+
+Add a dataset:
+1. `skyground_vla/data/<name>.py` with `load(split) -> list[dict]` in the shared schema.
+2. One line in `data.load()`.
+3. An entry in `docs/data.md` (source, revision, licence, location, size) and a loader test in `tests/data/`
+   (split counts, schema, files exist; marked `data`).
+
+Add a sensor:
+1. A new key in each sample's `sensors` (e.g. `"depth"`), set by the loaders that have it.
+2. Its role in the prompt (`prompts.py`: which image it is and what it shows) and its image loading
+   (`inference.py`).
+3. A decision record if it changes how images are combined.
+
+Add a model or an answer format:
+1. The model id and pinned revision in `REVISIONS`.
+2. The answer format in `prompts.py` (writing for training, parsing for evaluation) with round-trip tests.
+3. A smoke test before any full run.
