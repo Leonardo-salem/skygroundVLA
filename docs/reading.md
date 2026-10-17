@@ -11,3 +11,13 @@ all expressions; image metrics give an expression credit only when every box is 
 
 - RefDrone paper, section 3.5: https://arxiv.org/abs/2502.00392
 - The original code: https://github.com/sunzc-sunny/refdrone/blob/main/mmdet/evaluation/metrics/refdrone_metric.py
+
+## Zero-shot grounding with Qwen3.5 (`prompts.py`, `inference.py`, `eval.py`)
+
+Qwen's vision-language models are trained to answer grounding prompts with a JSON list of `{"bbox_2d": [x1, y1, x2,
+y2], "label": ...}` objects, coordinates on a 0-1000 grid of the image width and height. The image is resized to a
+pixel cap and cut into 16 px patches; 2 x 2 patches merge into one LLM token, so 1 MP is about 1,000 visual tokens.
+Generation is greedy and stops at `<|im_end|>`; boxes are mapped back to original pixels before scoring.
+
+- Qwen3-VL technical report (grounding format): https://arxiv.org/abs/2511.21631
+- Qwen2.5-VL cookbook, spatial understanding: https://github.com/QwenLM/Qwen2.5-VL/blob/main/cookbooks/spatial_understanding.ipynb
