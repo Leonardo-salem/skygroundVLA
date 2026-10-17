@@ -19,3 +19,13 @@ Qwen3.5-4B 6.2% success, frontier models 46 to 64%, NAVER's fine-tuned 2B 31.2%;
 RGB-thermal grounding benchmark exists.
 decision: by the owner's choice published baselines are not reproduced; their scoring code is ported exactly and
 tested on hand-made cases. Next: D1 on RefDrone.
+
+## 2026-10-17 20:45  D1: RefDrone scoring ported
+config: `skyground_vla/metrics/refdrone.py` from refdrone_metric.py and mmdet's bbox_overlaps (refdrone @ 86314ec).
+Every predicted box counts (a VLM gives no scores; the original drops boxes scored under 0.7); an unparsed answer
+misses every target, or is one FP on a no-target expression.
+result: hand-made cases pass (perfect, extra box, missing box, no-target with and without boxes, unparsed, IoU
+exactly 0.5, one box against duplicate targets, the four aggregate columns). On 1,500 random scenes on a coarse grid
+(duplicates and equal IoUs) the IoU matrix is bit-identical to bbox_overlaps and the TP count equals the original
+loop's. Ties are broken by torch.topk as in the original; in those scenes no tie ever changed a TP count.
+decision: keep torch.topk for exactness; CI installs CPU torch.
