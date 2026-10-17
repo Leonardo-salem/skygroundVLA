@@ -9,7 +9,7 @@ from PIL import Image
 
 from skyground_vla import inference, prompts
 
-# Every linear projection in the LLM blocks: Gated DeltaNet, full attention and MLP (216 in Qwen3.5-4B). Vision
+# Every linear projection in the LLM blocks: Gated DeltaNet, full attention and MLP: 248 in Qwen3.5-4B. Vision
 # tower untouched.
 LLM_LINEARS = (
     r".*language_model\.layers\.\d+\.("
