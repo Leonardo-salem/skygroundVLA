@@ -67,3 +67,22 @@ config: `runs/d1_zs_pixels.sh`: zero-shot on all 1,428 val expressions at a 1 MP
 decision rule: 2 MP becomes the training cap only if it beats 1 MP by at least 1.0 point in F1_inst and loses no
 more than 1.0 point in F1_img (paired over the same expressions; image-level McNemar reported); otherwise 1 MP,
 which halves the visual tokens. Then zero-shot dev at the chosen cap completes the zero-shot baseline.
+
+## 2026-10-17 21:06  D1: first LoRA run, rules set before it starts
+config: thermoground's recipe (LoRA r 16, alpha 32, dropout 0.05 on the 248 LLM linear projections, vision frozen;
+lr 1e-4 cosine, 3% warmup, AdamW without weight decay, clip 1.0, 2 epochs, effective batch 16, bf16 autocast with
+fp32 LoRA weights, loss on the answer tokens only), plain answers in reading order, "none" for no match. Train
+11,683 expressions (the 18 with more than 40 targets dropped); 730 steps an epoch, 1,460 in all; val and dev
+evaluated at steps 400, 800, 1,200 and 1,460. Pixel cap from the probe.
+rules:
+- Smoke test first (`scripts/smoke.sh`): loss must drop, parse above 90% on val and dev.
+- Stop at 400 or 800 only for a broken run: parse under 90%, or val F1_inst not above zero-shot val F1_inst at the
+  same cap. There is no rival run to be behind yet.
+- The run's checkpoint is its last step (1,460); no step is picked by val.
+- If all four val columns are at least 2 points above NGDINO-B's test numbers (72.51 / 57.22 / 57.84 / 42.54; the
+  margin allows for a val / test shift), this run is D1's final model and test is read once. Otherwise the next
+  variant is chosen from its val + dev errors and written here before it runs.
+- Dev reported alongside: the four columns and the no-target accuracy (TN out of 78).
+notes: thermoground's notebook says "216 LLM linears"; the pattern matches 248 (24 Gated DeltaNet layers x 5, 8
+attention layers x 4, 32 MLPs x 3), and r 16 on those 248 gives 32.46M parameters, thermoground's logged 32.5M
+trainable. So it trained all 248; 216 was a miscount.
