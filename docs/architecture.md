@@ -15,7 +15,11 @@ One page: what lives where and how data flows. Update it in every PR that change
   hand-made test cases.
 - `prompts.py`: what the model is asked and how its answer is written and parsed (answer formats).
 - `inference.py`: images to model inputs, batched generation, answers to boxes.
-- `train.py`, `eval.py`: thin command-line tools; `runs/<name>.sh` holds the exact command of every run.
+- `training.py`: pieces of the LoRA loop: micro-batches by image size, inputs with labels on the answer tokens only,
+  the loss on the answer window, resumable state.
+- `train.py`, `eval.py`: command-line tools; `runs/<name>.sh` holds the exact command of every run,
+  `scripts/smoke.sh` the smoke test that comes before each training run. Outputs go to `runs/<name>/`:
+  `metrics.json` / `metrics.jsonl` and one `predictions.jsonl` (or `<split>-step<N>.jsonl`) per evaluation.
 
 Planned for the simulator stages (D4-D6), added when their first module arrives: `sim/` (simulator clients),
 `control/` (tracker, follow controller), `agents/` (the VLA policy), `scenarios/` (task suites).

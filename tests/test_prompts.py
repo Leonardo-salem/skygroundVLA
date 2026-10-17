@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from skyground_vla import prompts
@@ -37,3 +39,33 @@ def test_messages_hold_the_expression_and_images():
     m = prompts.messages("the red car", 1)
     assert m[0]["content"][0] == {"type": "image"}
     assert '"the red car"' in m[0]["content"][1]["text"]
+
+
+def test_plain_answer_is_in_reading_order():
+    w, h = 1000, 1000
+    targets = [[600, 500, 700, 600], [100, 500, 200, 600], [400, 100, 450, 150]]
+    assert prompts.answer_text(targets, w, h) == "400 100 450 150; 100 500 200 600; 600 500 700 600"
+    assert prompts.answer_text([], w, h) == "none"
+
+
+def test_plain_round_trip():
+    w, h = 1400, 788
+    targets = [[140.0, 78.8, 700.0, 394.0], [14.0, 7.88, 28.0, 15.76]]
+    boxes = prompts.parse_plain(prompts.answer_text(targets, w, h))
+    expected = sorted(targets, key=lambda b: (b[1], b[0]))
+    assert sum((prompts.from_model(b, w, h) for b in boxes), []) == pytest.approx(sum(expected, []))
+    assert prompts.parse_plain(prompts.answer_text([], w, h)) == []
+
+
+@pytest.mark.parametrize("text", ["", "1 2 3", "1 2 3 4;", "1 2 3 4; 5 6 7", "none of them", "[1, 2, 3, 4]"])
+def test_parse_plain_rejects_malformed(text):
+    assert prompts.parse_plain(text) is None
+
+
+def test_json_round_trip():
+    w, h = 1400, 788
+    targets = [[140.0, 78.8, 700.0, 394.0]]
+    text = json.dumps([{"bbox_2d": prompts.to_model(b, w, h)} for b in targets])
+    boxes = prompts.parse_boxes(text)
+    assert sum((prompts.from_model(b, w, h) for b in boxes), []) == pytest.approx(sum(targets, []))
+    assert prompts.parse_boxes(json.dumps([])) == []

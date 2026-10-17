@@ -34,7 +34,7 @@ decision: D1 passes when all four, F1_inst, Acc_inst, F1_img and Acc_img, are ab
 57.84 / 42.54) on test, read once for the final model. The paper calls an image-level mismatch an FP, the code an
 FN; Acc and F1 come out the same either way.
 
-## 2026-10-17 20:43  D1: RefDrone loader and dev split
+## 2026-10-17 20:43  D1: RefDrone loader and dev split (#3)
 config: `skyground_vla/data/refdrone.py`; dev = `random.Random(0).sample` of 10% of the 6,407 official train images
 (641) with all their expressions, listed in `skyground_vla/data/refdrone_dev.txt` (`scripts/refdrone_dev_split.py`).
 result: train 11,701 expressions (605 no-target, 18 with more than 40 targets), dev 1,321 (78 no-target), val 1,428,
@@ -42,7 +42,7 @@ test 3,432. All 7 val no-target expressions have an empty caption, so val says n
 carries that. Otherwise clean: no missing image, json sizes match the files, no image in two splits.
 decision: the official files are used as they are; decisions on val + dev as planned.
 notes: ruff's exclude "data" also skipped `skyground_vla/data/`; now anchored to the repo root.
-## 2026-10-17 20:45  D1: RefDrone scoring ported
+## 2026-10-17 20:45  D1: RefDrone scoring ported (#5)
 config: `skyground_vla/metrics/refdrone.py` from refdrone_metric.py and mmdet's bbox_overlaps (refdrone @ 86314ec).
 Every predicted box counts (a VLM gives no scores; the original drops boxes scored under 0.7); an unparsed answer
 misses every target, or is one FP on a no-target expression.
@@ -52,7 +52,7 @@ exactly 0.5, one box against duplicate targets, the four aggregate columns). On 
 loop's. Ties are broken by torch.topk as in the original; in those scenes no tie ever changed a TP count.
 decision: keep torch.topk for exactness; CI installs CPU torch.
 
-## 2026-10-17 20:58  D1: zero-shot smoke and prompt check (val, 64 samples)
+## 2026-10-17 20:58  D1: zero-shot smoke and prompt check (val, 64 samples) (#7)
 config: Qwen3.5-4B zero-shot, `prompts.FIND` (a JSON list of {"bbox_2d": ...} or []), 1 MP cap, greedy, 1,024 new
 tokens, batch 16.
 result: F1_inst 31.07 / Acc_inst 18.39 / F1_img 22.22 / Acc_img 12.50; parse 100%; 12 of 64 answers hit the token
@@ -62,8 +62,55 @@ the limit. Two other prompts, one asking for no other keys and one for a one-wor
 labels and 34.77 / 21.04 / 24.66 / 14.06 and 31.49 / 18.68 / 19.72 / 10.94 (batch 32, 1.8 s a sample).
 decision: keep `FIND` (the simplest; the three differ by noise on 64 samples); batch 32 for zero-shot runs.
 
-## 2026-10-17 20:58  D1: pixel cap probe, rule set before the results
+## 2026-10-17 20:58  D1: pixel cap probe, rule set before the results (#12)
 config: `runs/d1_zs_pixels.sh`: zero-shot on all 1,428 val expressions at a 1 MP and a 2 MP cap, batch 32.
 decision rule: 2 MP becomes the training cap only if it beats 1 MP by at least 1.0 point in F1_inst and loses no
 more than 1.0 point in F1_img (paired over the same expressions; image-level McNemar reported); otherwise 1 MP,
 which halves the visual tokens. Then zero-shot dev at the chosen cap completes the zero-shot baseline.
+
+## 2026-10-17 21:06  D1: first LoRA run, rules set before it starts (#13)
+config: thermoground's recipe (LoRA r 16, alpha 32, dropout 0.05 on the 248 LLM linear projections, vision frozen;
+lr 1e-4 cosine, 3% warmup, AdamW without weight decay, clip 1.0, 2 epochs, effective batch 16, bf16 autocast with
+fp32 LoRA weights, loss on the answer tokens only), plain answers in reading order, "none" for no match. Train
+11,683 expressions (the 18 with more than 40 targets dropped); 730 steps an epoch, 1,460 in all; val and dev
+evaluated at steps 400, 800, 1,200 and 1,460. Pixel cap from the probe.
+rules:
+- Smoke test first (`scripts/smoke.sh`): loss must drop, parse above 90% on val and dev.
+- Stop at 400 or 800 only for a broken run: parse under 90%, or val F1_inst not above zero-shot val F1_inst at the
+  same cap. There is no rival run to be behind yet.
+- The run's checkpoint is its last step (1,460); no step is picked by val.
+- If all four val columns are at least 2 points above NGDINO-B's test numbers (72.51 / 57.22 / 57.84 / 42.54; the
+  margin allows for a val / test shift), this run is D1's final model and test is read once. Otherwise the next
+  variant is chosen from its val + dev errors and written here before it runs.
+- Dev reported alongside: the four columns and the no-target accuracy (TN out of 78).
+notes: thermoground's notebook says "216 LLM linears"; the pattern matches 248 (24 Gated DeltaNet layers x 5, 8
+attention layers x 4, 32 MLPs x 3), and r 16 on those 248 gives 32.46M parameters, thermoground's logged 32.5M
+trainable. So it trained all 248; 216 was a miscount.
+
+## 2026-10-17 21:39  D1: zero-shot val at 1 MP (probe, first half) (#12)
+config: `runs/d1_zs_pixels.sh`, val_px1000000: Qwen3.5-4B zero-shot, `prompts.FIND`, 1 MP cap, batch 32, greedy,
+1,024 new tokens; 1,428 expressions.
+result: F1_inst 39.99 / Acc_inst 24.99 / F1_img 36.14 / Acc_img 22.06. Parse 100%; 114 answers (8%) hit the token
+limit. Instance TP 2,308, FP 4,502, FN 2,426: the main error is extra boxes. Image level: all 7 no-target (empty
+caption) expressions got boxes. 0.57 samples/s, 847 visual tokens, 216 new tokens on average, peak 16.4 GB.
+notes: below the paper's zero-shot Qwen3-VL-4B (48.68 / 32.31 / 47.78 / 32.28, test, VLMEvalKit prompt); a different
+model, prompt and split, so not a like-for-like comparison. 2 MP half running.
+
+## 2026-10-17 22:26  D1: pixel cap probe, 2 MP and decision (#12)
+config: `runs/d1_zs_pixels.sh`, val_px2000000, otherwise as the 1 MP half.
+result: F1_inst 40.43 / Acc_inst 25.33 / F1_img 36.61 / Acc_img 22.41 (1 MP: 39.99 / 24.99 / 36.14 / 22.06). Parse
+100%, 119 at the token limit; 0.51 samples/s, 928 visual tokens, peak 21.6 GB. Paired image-level McNemar: 41
+expressions right only at 1 MP, 46 only at 2 MP, p = 0.67.
+decision: 1 MP for training, by the rule (+0.44 F1_inst is under the 1.0-point bar).
+notes: the rule's reasoning was off on cost: 1,064 of the 1,428 val expressions are on 1-2 MP images, so a 2 MP cap
+is close to native resolution and costs ~10% more visual tokens, not twice as many. Native resolution is a
+candidate variant if the error analysis (#15) shows small objects are the main failure.
+
+## 2026-10-17 22:33  D1: smoke test of the LoRA training (#13)
+config: `scripts/smoke.sh plain`: 64 train samples, batch 2 x accum 8, 30 steps, 1 MP, eval on 64 val and 64 dev.
+result: loss 0.696 (steps 1-10), 0.483, 0.338; parse 96.9% val, 100% dev: passes. 5.7 s a step, peak 28.9 GB without
+gradient checkpointing; 32,464,896 trainable parameters. Eval took 210 s for 128 samples: two val answers sweep a box
+across the image until the 1,024-token limit and hold their batch of 32 there.
+decision: in the full run the evals at 400 / 800 / 1,200 use fixed 400-expression subsets of val and dev (batch 64),
+enough for the broken-run check; the last step is scored on the full splits with eval.py and the merged adapter, as
+deployed, the same path as the zero-shot numbers. The rules of 21:06 are unchanged.
