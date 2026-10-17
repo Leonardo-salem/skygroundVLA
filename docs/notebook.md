@@ -105,3 +105,12 @@ decision: 1 MP for training, by the rule (+0.44 F1_inst is under the 1.0-point b
 notes: the rule's reasoning was off on cost: 1,064 of the 1,428 val expressions are on 1-2 MP images, so a 2 MP cap
 is close to native resolution and costs ~10% more visual tokens, not twice as many. Native resolution is a
 candidate variant if the error analysis (#15) shows small objects are the main failure.
+
+## 2026-10-17 22:33  D1: smoke test of the LoRA training (#13)
+config: `scripts/smoke.sh plain`: 64 train samples, batch 2 x accum 8, 30 steps, 1 MP, eval on 64 val and 64 dev.
+result: loss 0.696 (steps 1-10), 0.483, 0.338; parse 96.9% val, 100% dev: passes. 5.7 s a step, peak 28.9 GB without
+gradient checkpointing; 32,464,896 trainable parameters. Eval took 210 s for 128 samples: two val answers sweep a box
+across the image until the 1,024-token limit and hold their batch of 32 there.
+decision: in the full run the evals at 400 / 800 / 1,200 use fixed 400-expression subsets of val and dev (batch 64),
+enough for the broken-run check; the last step is scored on the full splits with eval.py and the merged adapter, as
+deployed, the same path as the zero-shot numbers. The rules of 21:06 are unchanged.
