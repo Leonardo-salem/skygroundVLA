@@ -34,7 +34,7 @@ decision: D1 passes when all four, F1_inst, Acc_inst, F1_img and Acc_img, are ab
 57.84 / 42.54) on test, read once for the final model. The paper calls an image-level mismatch an FP, the code an
 FN; Acc and F1 come out the same either way.
 
-## 2026-10-17 20:43  D1: RefDrone loader and dev split
+## 2026-10-17 20:43  D1: RefDrone loader and dev split (#3)
 config: `skyground_vla/data/refdrone.py`; dev = `random.Random(0).sample` of 10% of the 6,407 official train images
 (641) with all their expressions, listed in `skyground_vla/data/refdrone_dev.txt` (`scripts/refdrone_dev_split.py`).
 result: train 11,701 expressions (605 no-target, 18 with more than 40 targets), dev 1,321 (78 no-target), val 1,428,
@@ -42,7 +42,7 @@ test 3,432. All 7 val no-target expressions have an empty caption, so val says n
 carries that. Otherwise clean: no missing image, json sizes match the files, no image in two splits.
 decision: the official files are used as they are; decisions on val + dev as planned.
 notes: ruff's exclude "data" also skipped `skyground_vla/data/`; now anchored to the repo root.
-## 2026-10-17 20:45  D1: RefDrone scoring ported
+## 2026-10-17 20:45  D1: RefDrone scoring ported (#5)
 config: `skyground_vla/metrics/refdrone.py` from refdrone_metric.py and mmdet's bbox_overlaps (refdrone @ 86314ec).
 Every predicted box counts (a VLM gives no scores; the original drops boxes scored under 0.7); an unparsed answer
 misses every target, or is one FP on a no-target expression.
@@ -52,7 +52,7 @@ exactly 0.5, one box against duplicate targets, the four aggregate columns). On 
 loop's. Ties are broken by torch.topk as in the original; in those scenes no tie ever changed a TP count.
 decision: keep torch.topk for exactness; CI installs CPU torch.
 
-## 2026-10-17 20:58  D1: zero-shot smoke and prompt check (val, 64 samples)
+## 2026-10-17 20:58  D1: zero-shot smoke and prompt check (val, 64 samples) (#7)
 config: Qwen3.5-4B zero-shot, `prompts.FIND` (a JSON list of {"bbox_2d": ...} or []), 1 MP cap, greedy, 1,024 new
 tokens, batch 16.
 result: F1_inst 31.07 / Acc_inst 18.39 / F1_img 22.22 / Acc_img 12.50; parse 100%; 12 of 64 answers hit the token
@@ -62,13 +62,13 @@ the limit. Two other prompts, one asking for no other keys and one for a one-wor
 labels and 34.77 / 21.04 / 24.66 / 14.06 and 31.49 / 18.68 / 19.72 / 10.94 (batch 32, 1.8 s a sample).
 decision: keep `FIND` (the simplest; the three differ by noise on 64 samples); batch 32 for zero-shot runs.
 
-## 2026-10-17 20:58  D1: pixel cap probe, rule set before the results
+## 2026-10-17 20:58  D1: pixel cap probe, rule set before the results (#12)
 config: `runs/d1_zs_pixels.sh`: zero-shot on all 1,428 val expressions at a 1 MP and a 2 MP cap, batch 32.
 decision rule: 2 MP becomes the training cap only if it beats 1 MP by at least 1.0 point in F1_inst and loses no
 more than 1.0 point in F1_img (paired over the same expressions; image-level McNemar reported); otherwise 1 MP,
 which halves the visual tokens. Then zero-shot dev at the chosen cap completes the zero-shot baseline.
 
-## 2026-10-17 21:06  D1: first LoRA run, rules set before it starts
+## 2026-10-17 21:06  D1: first LoRA run, rules set before it starts (#13)
 config: thermoground's recipe (LoRA r 16, alpha 32, dropout 0.05 on the 248 LLM linear projections, vision frozen;
 lr 1e-4 cosine, 3% warmup, AdamW without weight decay, clip 1.0, 2 epochs, effective batch 16, bf16 autocast with
 fp32 LoRA weights, loss on the answer tokens only), plain answers in reading order, "none" for no match. Train
@@ -87,7 +87,7 @@ notes: thermoground's notebook says "216 LLM linears"; the pattern matches 248 (
 attention layers x 4, 32 MLPs x 3), and r 16 on those 248 gives 32.46M parameters, thermoground's logged 32.5M
 trainable. So it trained all 248; 216 was a miscount.
 
-## 2026-10-17 21:39  D1: zero-shot val at 1 MP (probe, first half)
+## 2026-10-17 21:39  D1: zero-shot val at 1 MP (probe, first half) (#12)
 config: `runs/d1_zs_pixels.sh`, val_px1000000: Qwen3.5-4B zero-shot, `prompts.FIND`, 1 MP cap, batch 32, greedy,
 1,024 new tokens; 1,428 expressions.
 result: F1_inst 39.99 / Acc_inst 24.99 / F1_img 36.14 / Acc_img 22.06. Parse 100%; 114 answers (8%) hit the token
