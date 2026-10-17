@@ -51,3 +51,19 @@ exactly 0.5, one box against duplicate targets, the four aggregate columns). On 
 (duplicates and equal IoUs) the IoU matrix is bit-identical to bbox_overlaps and the TP count equals the original
 loop's. Ties are broken by torch.topk as in the original; in those scenes no tie ever changed a TP count.
 decision: keep torch.topk for exactness; CI installs CPU torch.
+
+## 2026-10-17 20:58  D1: zero-shot smoke and prompt check (val, 64 samples)
+config: Qwen3.5-4B zero-shot, `prompts.FIND` (a JSON list of {"bbox_2d": ...} or []), 1 MP cap, greedy, 1,024 new
+tokens, batch 16.
+result: F1_inst 31.07 / Acc_inst 18.39 / F1_img 22.22 / Acc_img 12.50; parse 100%; 12 of 64 answers hit the token
+limit; 0.32 samples/s, 862 visual tokens, peak 12.4 GB. Instance TP 119, FP 336, FN 192. The model copies the whole
+expression into a "label" key of every box (~20 tokens a box) and some answers sweep a box across the image until
+the limit. Two other prompts, one asking for no other keys and one for a one-word category label, gave the same
+labels and 34.77 / 21.04 / 24.66 / 14.06 and 31.49 / 18.68 / 19.72 / 10.94 (batch 32, 1.8 s a sample).
+decision: keep `FIND` (the simplest; the three differ by noise on 64 samples); batch 32 for zero-shot runs.
+
+## 2026-10-17 20:58  D1: pixel cap probe, rule set before the results
+config: `runs/d1_zs_pixels.sh`: zero-shot on all 1,428 val expressions at a 1 MP and a 2 MP cap, batch 32.
+decision rule: 2 MP becomes the training cap only if it beats 1 MP by at least 1.0 point in F1_inst and loses no
+more than 1.0 point in F1_img (paired over the same expressions; image-level McNemar reported); otherwise 1 MP,
+which halves the visual tokens. Then zero-shot dev at the chosen cap completes the zero-shot baseline.

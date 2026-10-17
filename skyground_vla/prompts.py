@@ -1,0 +1,46 @@
+"""What the model is asked, and how its answers are written and parsed.
+
+Boxes are on Qwen's 0-1000 grid of the image width and height (scoring them as pixels gave 0.0 in thermoground), so
+the processor's resize does not enter the mapping.
+"""
+
+import re
+
+MIN_PIXELS = 65536
+MAX_PIXELS = 1_000_000
+
+FIND = (
+    'Locate every object described by: "{expr}". Reply with only a JSON list with one {{"bbox_2d": [x1, y1, x2, y2]}} '
+    "per matching object, or [] if nothing matches."
+)
+
+
+def messages(expr: str, n_images: int = 1) -> list[dict]:
+    return [
+        {"role": "user", "content": [{"type": "image"}] * n_images + [{"type": "text", "text": FIND.format(expr=expr)}]}
+    ]
+
+
+def to_model(box: list, w: int, h: int) -> list[int]:
+    return [round(box[0] * 1000 / w), round(box[1] * 1000 / h), round(box[2] * 1000 / w), round(box[3] * 1000 / h)]
+
+
+def from_model(box: list, w: int, h: int) -> list[float]:
+    x1, y1, x2, y2 = box[0] * w / 1000, box[1] * h / 1000, box[2] * w / 1000, box[3] * h / 1000
+    return [min(max(x1, 0), w), min(max(y1, 0), h), min(max(x2, 0), w), min(max(y2, 0), h)]
+
+
+_NUM = r"-?\d+(?:\.\d+)?"
+_BOX = re.compile(rf"\[\s*({_NUM})\s*,\s*({_NUM})\s*,\s*({_NUM})\s*,\s*({_NUM})\s*\]")
+_EMPTY = re.compile(r"\s*(?:```(?:json)?\s*)?\[\s*\]\s*(?:```)?\s*")
+
+
+def parse_boxes(text: str) -> list[list[float]] | None:
+    """Every [x1, y1, x2, y2] in a JSON answer, [] for an empty list, None for anything else (counted as wrong).
+
+    A list cut off by the token limit keeps its complete boxes.
+    """
+    boxes = [[float(v) for v in m.groups()] for m in _BOX.finditer(text)]
+    if boxes:
+        return boxes
+    return [] if _EMPTY.fullmatch(text) else None
