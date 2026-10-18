@@ -69,3 +69,12 @@ def test_json_round_trip():
     boxes = prompts.parse_boxes(text)
     assert sum((prompts.from_model(b, w, h) for b in boxes), []) == pytest.approx(sum(targets, []))
     assert prompts.parse_boxes(json.dumps([])) == []
+
+
+def test_boxes_in_pixels_use_the_given_size():
+    # the same answer means the same place in the image, whatever size the model saw
+    [box] = prompts.boxes_in_pixels("100 200 300 400", "plain", 1400, 788)
+    assert box == pytest.approx([140, 157.6, 420, 315.2])
+    assert prompts.boxes_in_pixels("none", "plain", 1400, 788) == []
+    assert prompts.boxes_in_pixels("1 2 3", "plain", 1400, 788) is None
+    assert prompts.boxes_in_pixels('[{"bbox_2d": [0, 0, 1000, 1000]}]', "json", 960, 540) == [[0, 0, 960, 540]]
