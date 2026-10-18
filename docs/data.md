@@ -4,7 +4,7 @@ Everything lives on the volume mounted at `data/` (not in git). Sizes as downloa
 
 | Name | What | Source | Licence | Location | Size |
 |---|---|---|---|---|---|
-| RefDrone | referring expressions on drone images (one, several or no target); train / val / test json, test also as base64 tsv. Loader splits: official train divided by image into train (5,766 images, 11,701 expressions, 605 no-target) and dev (641 images listed in `skyground_vla/data/refdrone_dev.txt`, 1,321 expressions, 78 no-target); val (7 no-target, all with empty captions) and test as published | huggingface.co/datasets/sunzc-sunny/RefDrone | CC BY 4.0 | `data/refdrone/annotations` | 0.9 GB |
+| RefDrone | referring expressions on drone images (one, several or no target); train / val / test json, test also as base64 tsv. Loader splits: official train divided by video sequence into train (175 sequences, 5,577 images, 11,211 expressions, 626 no-target) and dev (30 sequences, 830 images listed in `skyground_vla/data/refdrone_dev.txt`, 1,811 expressions, 57 no-target); val (7 no-target, all with empty captions) and test as published | huggingface.co/datasets/sunzc-sunny/RefDrone | CC BY 4.0 | `data/refdrone/annotations` | 0.9 GB |
 | VisDrone2019-DET | the images RefDrone uses (8,629) | huggingface.co/datasets/Voxel51/VisDrone2019-DET | CC BY-NC-SA 3.0 (research only) | `data/refdrone/visdrone/data` | 2.1 GB |
 | DroneVehicle | 28,439 aerial RGB-infrared pairs with vehicle boxes | huggingface.co/datasets/McCheng/DroneVehicle (mirror of github.com/VisDrone/DroneVehicle) | not stated | `data/dronevehicle` | 14 GB |
 | NGDINO checkpoints | RefDrone's published models (T, B, 5 and 50 epochs) | huggingface.co/sunzc-sunny/ngdino | not stated | `data/ngdino` | 13 GB |

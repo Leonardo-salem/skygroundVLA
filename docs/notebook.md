@@ -125,3 +125,14 @@ Wrong answers: 468 with too many boxes, 484 too few, 161 right count but wrong b
 stays at 32.0%.
 notes: small objects are 41% of val's targets and the zero-shot model finds a third of them; more pixels did not
 change that. Multi-target expressions are where image accuracy collapses. Both are what fine-tuning has to fix.
+
+## 2026-10-18 00:23  D1: dev split redone by video sequence (#22)
+config: VisDrone images are frames of video sequences (sequence_frame_d_id.jpg). The image-based dev of 2026-10-17
+put 635 of its 641 images in sequences that are also in train; test shares no sequence with train, val 27 of 534
+images. New rule: shuffle the 205 train sequences with seed 0, hold out whole sequences in that order until they
+cover at least 10% of the train images.
+result: dev 30 sequences, 830 images (13%; the last sequence overshoots), 1,811 expressions, 57 no-target; train 175
+sequences, 5,577 images, 11,211 expressions (19 with more than 40 targets), 626 no-target.
+decision: runs after #13 train and evaluate on the new split. #13 keeps the old one (its train set contains images
+of the new dev); its dev numbers carry the caveat, its decisions rest on val as written. A later run compared with
+#13 differs from it in 4% of the training expressions as well as in what it tests; noted when it comes up.

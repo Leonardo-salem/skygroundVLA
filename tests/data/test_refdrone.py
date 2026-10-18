@@ -26,11 +26,11 @@ def test_official_counts(splits):
     assert sum(not s["targets"] for s in splits["train"] + splits["dev"]) == no_target
 
 
-def test_dev_is_ten_percent_of_train_images(splits):
+def test_dev_is_whole_sequences_and_a_tenth_of_train_images(splits):
     train = {s["file_name"] for s in splits["train"]}
     dev = {s["file_name"] for s in splits["dev"]}
-    assert not train & dev
-    assert len(dev) == round(0.1 * len(train | dev))
+    assert not {refdrone.sequence(f) for f in train} & {refdrone.sequence(f) for f in dev}
+    assert len(dev) >= 0.1 * len(train | dev)
 
 
 def test_dev_list_matches_its_seed(splits):

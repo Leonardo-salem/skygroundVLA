@@ -1,8 +1,9 @@
 """RefDrone (arXiv 2502.00392): referring expressions on VisDrone2019 images with one, several or no target.
 
-Splits: the official val and test, and the official train divided by image into "train" and "dev". dev holds the
-images listed in refdrone_dev.txt (10% of the train images, all their expressions), because val has only 7
-no-target expressions, too few to judge "no match".
+Splits: the official val and test, and the official train divided into "train" and "dev". dev holds the images
+listed in refdrone_dev.txt, because val has only 7 no-target expressions (all with empty captions), too few to judge
+"no match". VisDrone images are frames of video sequences, so dev takes whole sequences: split by image, nearly every
+dev image had near-duplicates from the same sequence in train.
 """
 
 import json
@@ -50,10 +51,25 @@ def read_official(official_split: str) -> list[dict]:
     return samples
 
 
+def sequence(file_name: str) -> str:
+    """The VisDrone video sequence of an image (file names are sequence_frame_d_id.jpg)."""
+    return file_name.split("_")[0]
+
+
 def dev_images(train_files: list[str]) -> list[str]:
-    """The dev images: a seeded sample of DEV_FRACTION of the official train images, sorted."""
+    """The dev images: whole sequences in a seeded order until they hold DEV_FRACTION of the train images, sorted."""
     files = sorted(set(train_files))
-    return sorted(random.Random(DEV_SEED).sample(files, round(DEV_FRACTION * len(files))))
+    by_sequence = {}
+    for f in files:
+        by_sequence.setdefault(sequence(f), []).append(f)
+    order = sorted(by_sequence)
+    random.Random(DEV_SEED).shuffle(order)
+    dev = []
+    for s in order:
+        if len(dev) >= DEV_FRACTION * len(files):
+            break
+        dev += by_sequence[s]
+    return sorted(dev)
 
 
 def load(split: str) -> list[dict]:
