@@ -151,3 +151,16 @@ expressions, 19.4% at 2-3 targets, 4.6% at 4-6, 0 above.
 decision: not D1's final model (the rule needed all four val columns 2 points above NGDINO-B; they are 17 to 23
 points below). Fine-tuning the LLM side cleaned up the answers and the counting but left small-object recall where
 zero-shot had it. The next variant comes from the resolution probe (#15), rule set there before its results.
+
+## 2026-10-18 12:05  D1: resolution probe and the next variant (#15)
+config: `runs/d1_scale_probe.sh`: the #13 final adapter and zero-shot on the fixed 400-expression val subset, with
+every image upscaled 2x per side before the processor (6 MP cap, 3,699 visual tokens against ~940); the 1x side is
+the same expressions from the full-val runs. Rule set in #15 before the results: a gain of 5 points or more in
+small-object recall at 2x for either model means the next variant trains at 2x; otherwise vision-encoder LoRA at 1x.
+The 1 MP vs 2 MP probe (#12) had not tested this: most images are ~1.1 MP, so its 2 MP cap barely changed them.
+result: fine-tuned, 1x -> 2x: small recall 28.6% -> 37.3%, medium 61.9% -> 64.7%, large 74.8% -> 76.3%; F1_inst
+50.04 -> 54.25, Acc_inst 33.47 -> 37.32, F1_img and Acc_img unchanged (38.62, 24.50; McNemar 14 / 14). Zero-shot,
+1x -> 2x: small 32.1% -> 38.5%, medium 59.8% -> 63.4%, large 68.1% -> 74.8%; F1_inst 40.35 -> 46.27, image level
+35.39 -> 35.05 / 21.50 -> 21.25 (McNemar 12 / 11). Speed at 2x, batch 16: 0.48 samples/s fine-tuned, 0.24 zero-shot.
+decision: the next variant trains on 2x-upscaled input (#27). Resolution limits small objects, but in both models
+the extra small boxes found did not complete whole multi-target answers: the image-level gap may need more than 2x.
