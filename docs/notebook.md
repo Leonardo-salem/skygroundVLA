@@ -136,3 +136,18 @@ sequences, 5,577 images, 11,211 expressions (19 with more than 40 targets), 626 
 decision: runs after #13 train and evaluate on the new split. #13 keeps the old one (its train set contains images
 of the new dev); its dev numbers carry the caveat, its decisions rest on val as written. A later run compared with
 #13 differs from it in 4% of the training expressions as well as in what it tests; noted when it comes up.
+
+## 2026-10-18 11:22  D1: first LoRA run, steps 400 to 1,460 and decision (#13)
+config: `runs/d1_lora.sh`, rules of 2026-10-17 21:06; old image-based dev split (#22). Evals at 400 / 800 / 1,200 /
+1,460 on fixed 400-expression subsets of val and dev; the last step on the full splits with eval.py, merged adapter.
+5.5-5.8 s a step, peak 38.7 GB; final training loss 0.573.
+result: val subsets (F1_inst / Acc_inst / F1_img / Acc_img): step 400 47.52 / 31.27 / 36.29 / 22.75, step 800 48.99 /
+32.54 / 35.95 / 22.50, step 1,200 49.56 / 33.04 / 37.96 / 24.00, step 1,460 48.92 / 32.48 / 38.95 / 24.75. Final, full
+val: 50.42 / 33.77 / 40.07 / 25.42 (zero-shot 39.99 / 24.99 / 36.14 / 22.06); image-level McNemar 59 vs 107, p =
+0.0002. Parse 98.6%, 20 answers at the token limit, all 7 no-target answered "none", 0.84 samples/s at batch 64.
+Old dev (optimistic): 66.54 / 50.34 / 56.10 / 41.48, no-target 54 of 78. Breakdown (val): target recall small 31.7%
+of 1,961 (zero-shot 32.4%), medium 61.0% (58.8%), large 78.5% (73.1%); image accuracy 53.5% on single-target
+expressions, 19.4% at 2-3 targets, 4.6% at 4-6, 0 above.
+decision: not D1's final model (the rule needed all four val columns 2 points above NGDINO-B; they are 17 to 23
+points below). Fine-tuning the LLM side cleaned up the answers and the counting but left small-object recall where
+zero-shot had it. The next variant comes from the resolution probe (#15), rule set there before its results.
