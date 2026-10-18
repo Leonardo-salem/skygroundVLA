@@ -164,3 +164,12 @@ result: fine-tuned, 1x -> 2x: small recall 28.6% -> 37.3%, medium 61.9% -> 64.7%
 35.39 -> 35.05 / 21.50 -> 21.25 (McNemar 12 / 11). Speed at 2x, batch 16: 0.48 samples/s fine-tuned, 0.24 zero-shot.
 decision: the next variant trains on 2x-upscaled input (#27). Resolution limits small objects, but in both models
 the extra small boxes found did not complete whole multi-target answers: the image-level gap may need more than 2x.
+
+## 2026-10-18 12:36  D1: smoke test of the 2x run (#27)
+config: `scripts/smoke.sh 2x --scale 2 --max-pixels 6000000 --batch-size 2 --grad-accum 8 --grad-ckpt
+--eval-batch-size 16` on the sequence-based dev split.
+result: loss 0.591 (steps 1-10), 0.419, 0.304; parse 96.9% on val and dev: passes. 43-46 s a step against 5.6 s at
+1x (~4x the visual tokens plus checkpointing), peak 15.9 GB; the GPU is at 100% and full power, data loading is not
+the limit.
+decision: full run started at 12:36 by the GPU queue; ~17.5 h of training and ~3.5 h of evals. The step-800 rule
+of #27 can stop it after ~10 h.
