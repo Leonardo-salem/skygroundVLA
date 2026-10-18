@@ -32,13 +32,13 @@ def logged_eval_steps(out):
     return {e["step"] for e in map(json.loads, open(path)) if "eval" in e}
 
 
-def evaluate(model, processor, splits, out, step, epoch, batch_size):
+def evaluate(model, processor, splits, out, step, epoch, batch_size, scale):
     model.eval()
     start = time.time()
     entry = {"step": step, "epoch": round(epoch, 3), "eval": {}}
     with torch.autocast("cuda", dtype=torch.bfloat16), disable_input_dtype_casting(model):
         for name, samples in splits.items():
-            answers = inference.predict(model, processor, samples, batch_size, 1024, "plain")
+            answers = inference.predict(model, processor, samples, batch_size, 1024, "plain", scale)
             rows = [
                 {**s, **a, **refdrone.expression(a["pred"], s["targets"])}
                 for s, a in zip(samples, answers, strict=True)
@@ -64,6 +64,7 @@ def main():
     p.add_argument("--eval-splits", nargs="+", default=["val", "dev"])
     p.add_argument("--max-targets", type=int, default=40, help="drop training expressions with more targets")
     p.add_argument("--max-pixels", type=int, default=prompts.MAX_PIXELS)
+    p.add_argument("--scale", type=float, default=1.0, help="resize each image by this factor per side first")
     p.add_argument("--out", required=True)
     p.add_argument("--epochs", type=int, default=2)
     p.add_argument("--lr", type=float, default=1e-4)
@@ -150,14 +151,14 @@ def main():
             training.size_batches(train, args.batch_size, rng)  # replay the data order of the finished epochs
         log(args.out, {"resumed_at_step": step})
         if (step % args.eval_every == 0 or step == stop) and step not in logged_eval_steps(args.out):
-            evaluate(model, processor, splits, args.out, step, step / steps_per_epoch, args.eval_batch_size)
+            evaluate(model, processor, splits, args.out, step, step / steps_per_epoch, args.eval_batch_size, args.scale)
     torch.cuda.reset_peak_memory_stats()
     while step < stop:
         batches = training.size_batches(train, args.batch_size, rng)
         loader = DataLoader(
             train,
             batch_sampler=batches[skip:],
-            collate_fn=partial(training.collate, processor=processor),
+            collate_fn=partial(training.collate, processor=processor, scale=args.scale),
             num_workers=6,
         )
         pos, skip = skip, 0
@@ -199,7 +200,7 @@ def main():
                 training.save_state(args.out, model, opt, sched, step, micro, epoch_idx, pos)
             evaluate_now = step % args.eval_every == 0 or step == stop
             if evaluate_now:
-                evaluate(model, processor, splits, args.out, step, epoch, args.eval_batch_size)
+                evaluate(model, processor, splits, args.out, step, epoch, args.eval_batch_size, args.scale)
             if save or evaluate_now:
                 t0 = time.time()  # keep checkpoint and eval time out of s_per_step
             if step == stop:
