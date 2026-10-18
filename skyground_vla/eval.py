@@ -20,6 +20,7 @@ def main():
     p.add_argument("--limit", type=int, default=0, help="random subset, for smoke tests")
     p.add_argument("--batch-size", type=int, default=16)
     p.add_argument("--max-pixels", type=int, default=prompts.MAX_PIXELS)
+    p.add_argument("--scale", type=float, default=1.0, help="resize each image by this factor per side first")
     p.add_argument("--max-new-tokens", type=int, default=1024)
     p.add_argument("--answer", choices=prompts.ANSWERS, default="json", help="plain for adapters trained by train.py")
     p.add_argument("--out", required=True)
@@ -35,7 +36,9 @@ def main():
 
     torch.cuda.reset_peak_memory_stats()
     start = time.time()
-    answers = inference.predict(model, processor, samples, args.batch_size, args.max_new_tokens, args.answer)
+    answers = inference.predict(
+        model, processor, samples, args.batch_size, args.max_new_tokens, args.answer, args.scale
+    )
     elapsed = time.time() - start
 
     rows = [{**s, **a, **refdrone.expression(a["pred"], s["targets"])} for s, a in zip(samples, answers, strict=True)]

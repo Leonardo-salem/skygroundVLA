@@ -34,6 +34,12 @@ def load_images(sample: dict) -> list[Image.Image]:
     return [Image.open(sample["sensors"]["rgb"]).convert("RGB")]
 
 
+def rescale(image: Image.Image, scale: float) -> Image.Image:
+    """The image resized by a factor per side (the processor never enlarges an image above its own size)."""
+    w, h = image.size
+    return image.resize((round(w * scale), round(h * scale)), Image.BICUBIC)
+
+
 def prompt_text(processor, sample: dict, n_images: int, answer: str = "json") -> str:
     return processor.apply_chat_template(
         prompts.messages(sample["expr"], n_images, answer),
@@ -45,7 +51,13 @@ def prompt_text(processor, sample: dict, n_images: int, answer: str = "json") ->
 
 @torch.no_grad()
 def predict(
-    model, processor, samples: list[dict], batch_size: int, max_new_tokens: int, answer: str = "json"
+    model,
+    processor,
+    samples: list[dict],
+    batch_size: int,
+    max_new_tokens: int,
+    answer: str = "json",
+    scale: float = 1.0,
 ) -> list[dict]:
     """Greedy answer per sample: raw text, boxes in original pixels (None if unparsed), token counts."""
     # The config's only eos is <|endoftext|>; without <|im_end|> a model can run on into a made-up new turn.
@@ -55,6 +67,9 @@ def predict(
     for i in range(0, len(samples), batch_size):
         batch = samples[i : i + batch_size]
         images = list(pool.map(load_images, batch))
+        sizes = [ims[0].size for ims in images]
+        if scale != 1.0:
+            images = [[rescale(im, scale) for im in ims] for ims in images]
         texts = [prompt_text(processor, s, len(ims), answer) for s, ims in zip(batch, images, strict=True)]
         inputs = processor(
             text=texts, images=[im for ims in images for im in ims], padding=True, return_tensors="pt"
@@ -70,9 +85,7 @@ def predict(
         answers = processor.batch_decode(new, skip_special_tokens=True)
         n_new = (~torch.isin(new, torch.tensor(eos + [processor.tokenizer.pad_token_id], device=new.device))).sum(1)
         vis = (inputs["image_grid_thw"].prod(-1) // 4).view(len(batch), -1).sum(-1)
-        for ims, text, n, v in zip(images, answers, n_new.tolist(), vis.tolist(), strict=True):
-            boxes = prompts.parse(text, answer)
-            w, h = ims[0].size
-            pred = None if boxes is None else [prompts.from_model(b, w, h) for b in boxes]
+        for (w, h), text, n, v in zip(sizes, answers, n_new.tolist(), vis.tolist(), strict=True):
+            pred = prompts.boxes_in_pixels(text, answer, w, h)
             out.append({"raw": text, "pred": pred, "new_tokens": n, "vis_tokens": v})
     return out

@@ -64,6 +64,12 @@ def parse(text: str, answer: str) -> list[list[float]] | None:
     return parse_boxes(text) if answer == "json" else parse_plain(text)
 
 
+def boxes_in_pixels(text: str, answer: str, w: int, h: int) -> list[list[float]] | None:
+    """The answer's boxes in pixels of a w x h image (the original, however the model input was resized)."""
+    boxes = parse(text, answer)
+    return None if boxes is None else [from_model(b, w, h) for b in boxes]
+
+
 def parse_boxes(text: str) -> list[list[float]] | None:
     """Every [x1, y1, x2, y2] in a JSON answer, [] for an empty list, None for anything else (counted as wrong).
 
