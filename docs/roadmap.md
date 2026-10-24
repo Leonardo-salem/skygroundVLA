@@ -16,7 +16,7 @@ A drone system an operator can talk to, for civilian rescue and inspection, with
 
 | Stage | Builds | Passes when | Status |
 |---|---|---|---|
-| D1 RefDrone | language grounding on drone photos: one, several or no target | all four columns above NGDINO-B on test | closing: limited by the owner; final model val F1_inst 52.4 (NGDINO-B test 72.5) |
+| D1 RefDrone | language grounding on drone photos: one, several or no target | all four columns above NGDINO-B on test | done: test 71.7 / 56.2 / 59.7 / 44.1 vs NGDINO-B 72.5 / 57.2 / 57.8 / 42.5, ahead on both image-level columns, within a point on the others, from a run stopped at 43% (finishing it: #58) |
 | D2 DVRef | the first aerial RGB-thermal grounding set, and models trained on it | thermal beats RGB only at night, paired test | in progress |
 | D3 Find and track on video | the model picks the target once, a tracker follows; every answer has a confidence and the operator is asked below a threshold | time to lock, track survival and confidence measured | planned |
 | D4 Simulators | AirSim, then Isaac Sim with the PX4 autopilot; RGB and synthetic thermal cameras | a scripted flight runs headless in real time with the model in the loop | planned |
@@ -41,6 +41,7 @@ and their modules (`localization/`, `mapping/`) feed the same controller. See [a
 Additional features, tracked in the "Later development" milestone and not scheduled. One moves into a stage only by
 the owner's decision.
 
+- Finish the 2x RefDrone run to its full schedule (#58)
 - Zoom on demand for tiny objects (#51)
 - Edge optimization with FP8 and TensorRT, in the deployment repo (#52)
 - A learned thermal token budget: how much thermal each question needs (#53)

@@ -255,3 +255,9 @@ decision: D1's pass rule (all four above NGDINO-B) is not met: two columns above
 point and inside the interval. Reported as on par with the best published model and ahead on image-level F1, from a
 model stopped at 43% of its schedule. Val underestimated test by about 19 points F1_inst (small-object recall 39.8% on
 val, 59.6% on test): RefDrone's val scenes are harder than its test scenes, so val gaps overstate test gaps.
+
+## 2026-10-24 21:12  D1 closed; finishing the 2x run postponed (#58)
+decision (owner): D1 closes with the test result of 20:28 (two columns above NGDINO-B, two within a point). Finishing
+#27's schedule (step 600 to 1,400, ~11 GPU-hours, then val and one more test read as a new final model) would likely
+put all four above; postponed to later development (#58). runs/d1_lora_2x/last is kept for the resume. Left in D1:
+the zero-shot dev baseline (#14, queued), the final model's speed (#16) and the guide page (#18).
