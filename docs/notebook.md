@@ -184,3 +184,17 @@ unattended by `data/tmp/queue_d1_end.sh`: step 600 scored on the full val at 2x;
 (#17); then #27 step 600 on the full dev at 2x and zero-shot dev (#14). No vision-encoder run. D2 next.
 notes: step 600 is mid-schedule (learning rate at ~56% of peak), so it understates what 2x training would reach; it
 also differs from #13 in training set (sequence-based dev split) and steps.
+
+## 2026-10-24 14:08  D2: DroneVehicle prepared (#34)
+config: `scripts/prepare_dronevehicle.py` over the three archives of the HF mirror. train.zip matches its published
+SHA-256 but 37 pairs fail their CRC or are missing, so the damage is in the source; re-downloading cannot fix it and
+the official Baidu link needs a login. Scenes: the folder field is unreliable (`B`, `image`, `modalA`), so the
+official splits were checked by content instead: correlation of 32 x 26 infrared thumbnails, nearest train image.
+result: only 0.6% of test and 1.0% of val images have a train image above 0.95 (train to other train: 4.3%), so the
+official splits already separate scenes; those 57 test and 15 val pairs are dropped. 28,330 pairs kept: train 17,953,
+val 1,454, test 8,923. RGB and infrared boxes line up within a few pixels (median offset 0; 90% within ~5 px);
+infrared cars median ~47 x 51 px. Illumination from the mean grey level of the cropped RGB image, groups fixed before
+any model result: night < 40, lit night 40-100, day >= 100; train 5,147 / 5,093 / 7,713, val 401 / 446 / 607, test
+2,753 / 3,035 / 3,135. In 1,219 train pairs the RGB labels hold under half of the infrared objects (dark scenes).
+decision: D2 keeps DroneVehicle's official splits minus the near-duplicates; targets come from the infrared labels,
+one box set for both images; pairs with a point-only or unnamed object (24 train, 13 test) get no expressions.
