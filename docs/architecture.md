@@ -21,11 +21,12 @@ One page: what lives where and how data flows. Update it in every PR that change
   `scripts/smoke.sh` the smoke test that comes before each training run. Outputs go to `runs/<name>/`:
   `metrics.json` / `metrics.jsonl` and one `predictions.jsonl` (or `<split>-step<N>.jsonl`) per evaluation.
 
-Planned for the simulator stages (D4-D7), added when their first module arrives: `sim/` (simulator clients),
+Planned for the simulator stages (D4-D8), added when their first module arrives: `sim/` (simulator clients),
 `control/` (tracker, follow controller), `agents/` (the VLA policy), `scenarios/` (task suites), `localization/`
-(position without GPS, D7). GPS-denied flight is part of the same system, not a separate one: its conditions (GPS off
-or degraded, link lost, compass disturbed, smoke, night) are variants of the D5 / D6 tasks in `scenarios/`, and
-`localization/` feeds the same `control/`.
+(position without GPS, D7), `mapping/` (the shared 3D semantic map, D8). Both are parts of the same system, not
+separate ones: GPS-denied conditions (GPS off or degraded, link lost, compass disturbed, smoke, night) are variants of
+the D5 / D6 tasks in `scenarios/`; a scanning drone builds the map in `mapping/`, labelled by the grounding model, and
+later drones localize against it (`localization/`) and plan and search with it (`control/`, `agents/`).
 
 ## Recipes
 
