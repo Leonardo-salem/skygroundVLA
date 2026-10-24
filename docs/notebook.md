@@ -231,3 +231,13 @@ decision: size now uses the oriented polygon's area, and a size winner touching 
 the three flawed pairs no longer get a "largest" expression (their top cars are within 1.25x by true area).
 Regenerated: train 33,647, val 2,785 (night still 701), test 16,503. The label limits stay: they touch every model
 alike, so they do not bias the RGB vs RGB + thermal comparison.
+
+## 2026-10-24 18:20  Plan: stages D7 and D8, fundamental requirements, later development
+decision (owner): two stages added after D5, both parts of the same system, each starting with its scenario suite,
+then research, then design: D7 GPS-denied flight (GPS or the link lost for any reason; volcanoes, canyons, nuclear
+sites) and D8 a shared 3D semantic map (a scanning drone maps and labels the area; later drones localize, plan and
+search with it; a relay drone where the link cannot reach). Fundamental: from D3 on, every answer carries a confidence
+and the operator is asked below a threshold; every stage reports its final model's speed next to its accuracy. Later
+development, tracked in its own milestone and not scheduled: zoom on demand for tiny objects (#51), FP8 / TensorRT in
+the deployment repo (#52), a learned thermal token budget (#53), more sensors (#54), swarm behaviour beyond the shared
+map (#55). People as a target class: not planned. The roadmap is now in docs/roadmap.md.

@@ -1,6 +1,7 @@
 # Architecture
 
-One page: what lives where and how data flows. Update it in every PR that changes the structure.
+One page: what lives where and how data flows. Update it in every PR that changes the structure. The stages
+that grow it are in [roadmap.md](roadmap.md).
 
 ## Flow
 
