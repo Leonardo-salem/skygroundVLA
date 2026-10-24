@@ -208,3 +208,13 @@ pairs, seeded per pair; pairs with a point-only or unnamed object get none.
 result: train 33,664 (extreme 12,455, all 7,315, region 5,503, unique 4,297, relation 2,297, none 1,797), val 2,787,
 test 16,513; night 27-29% per split. A visual spot check of six val expressions found them all correct; extremes
 sometimes pick a vehicle cut by the image edge (correct, but harder).
+
+## 2026-10-24 14:20  D2: baselines and the pass test, rules set before any result (#38, #40)
+config: zero-shot (`runs/d2_zs.sh`): Qwen3.5-4B, JSON answers, DVRef val (2,787), RGB only vs RGB + thermal (two
+images, boxes on the RGB image); no decision rides on it. Fine-tuning (`runs/d2_lora_rgb.sh`, `runs/d2_lora_rgbt.sh`):
+#13's recipe on DVRef train (33,664), effective batch 16 as 4 x 4, 2 epochs (4,208 steps), the two runs differing
+only in the input; smoke test first; evals every 400 steps on a fixed 400-expression val subset; a run is stopped
+only if broken (parse under 90%, or val F1_inst not above its input's zero-shot value); its model is its last step.
+decision rule: D2 passes when, on the 701 val night expressions, RGB + thermal beats RGB only in image-level
+accuracy by at least 1 point with a paired exact McNemar p < 0.05; then test is read once for both and the night
+comparison reported on test. Lit night and day reported without a gate.
