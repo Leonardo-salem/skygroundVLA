@@ -198,3 +198,13 @@ any model result: night < 40, lit night 40-100, day >= 100; train 5,147 / 5,093 
 2,753 / 3,035 / 3,135. In 1,219 train pairs the RGB labels hold under half of the infrared objects (dark scenes).
 decision: D2 keeps DroneVehicle's official splits minus the near-duplicates; targets come from the infrared labels,
 one box set for both images; pairs with a point-only or unnamed object (24 train, 13 test) get no expressions.
+
+## 2026-10-24 14:12  D2: DVRef generated (#35)
+config: `skyground_vla/data/dvref.py`, `scripts/make_dvref.py`; design in #35 and docs/decisions/0004-dvref.md.
+Regions are image halves and quadrants (a 3 x 3 grid made "on the left" mean only the middle-left cell). Margins: 5%
+of the image around a half line, 10 px for extremes, 1.25x for size and for the closest object; "smallest" skipped
+when the winner touches the image edge. Two expressions per pair of different types, a no-target one for 10% of
+pairs, seeded per pair; pairs with a point-only or unnamed object get none.
+result: train 33,664 (extreme 12,455, all 7,315, region 5,503, unique 4,297, relation 2,297, none 1,797), val 2,787,
+test 16,513; night 27-29% per split. A visual spot check of six val expressions found them all correct; extremes
+sometimes pick a vehicle cut by the image edge (correct, but harder).
