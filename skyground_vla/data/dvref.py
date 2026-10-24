@@ -46,6 +46,11 @@ def _area(box):
     return (box[2] - box[0]) * (box[3] - box[1])
 
 
+def _size(o):
+    """The vehicle's true area when the label has it, else its box's."""
+    return o.get("area") or _area(o["box"])
+
+
 def _at_border(box, w, h):
     return box[0] <= 1 or box[1] <= 1 or box[2] >= w - 1 or box[3] >= h - 1
 
@@ -69,9 +74,10 @@ def _in_region(box, h, v, w, hgt):
 
 def candidates(objects: list[dict], width: int = dv.WIDTH, height: int = dv.HEIGHT) -> dict[str, list[tuple]]:
     """Every valid (expression, target boxes) of one pair, by type."""
-    by_class = {}
+    by_class, objects_of = {}, {}
     for o in objects:
         by_class.setdefault(o["class"], []).append(o["box"])
+        objects_of.setdefault(o["class"], []).append(o)
     out = {"unique": [], "all": [], "region": [], "extreme": [], "relation": [], "none": []}
 
     for cls in PLURAL:
@@ -103,13 +109,13 @@ def candidates(objects: list[dict], width: int = dv.WIDTH, height: int = dv.HEIG
                 if key(first) - key(second) >= lead:
                     out["extreme"].append((f"the {name} {cls}", [first]))
             for name, sign in (("largest", 1), ("smallest", -1)):
-                first, second = sorted(boxes, key=lambda b: sign * _area(b), reverse=True)[:2]
-                big, small = max(_area(first), _area(second)), min(_area(first), _area(second))
-                # a vehicle cut by the image edge only looks small
-                if name == "smallest" and _at_border(first, width, height):
+                first, second = sorted(objects_of[cls], key=lambda o: sign * _size(o), reverse=True)[:2]
+                big, small = max(_size(first), _size(second)), min(_size(first), _size(second))
+                # a vehicle cut by the image edge cannot be judged by its size
+                if _at_border(first["box"], width, height):
                     continue
                 if small > 0 and big / small >= AREA_RATIO:
-                    out["extreme"].append((f"the {name} {cls}", [first]))
+                    out["extreme"].append((f"the {name} {cls}", [first["box"]]))
 
     for landmark_cls, landmarks in by_class.items():
         if len(landmarks) != 1:

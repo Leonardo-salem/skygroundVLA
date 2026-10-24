@@ -33,10 +33,16 @@ def raw_paths(split: str, name: str) -> dict:
     }
 
 
-def read_label(path: str) -> tuple[list[dict], bool]:
-    """Axis-aligned boxes in cropped pixels with their classes, and whether every object has a box and a known class.
+def _polygon_area(xs, ys):
+    return abs(sum(xs[i] * ys[i - 1] - xs[i - 1] * ys[i] for i in range(len(xs)))) / 2
 
-    Boxes are clipped to the crop; ones left under 2 px on a side are dropped (objects in the white border).
+
+def read_label(path: str) -> tuple[list[dict], bool]:
+    """Axis-aligned boxes in cropped pixels with their classes and true (oriented) areas, and whether every object has
+    a box and a known class.
+
+    Boxes are clipped to the crop; ones left under 2 px on a side are dropped (objects in the white border). The area
+    is the polygon's, not the box's: a diagonal vehicle has a much larger axis-aligned box than a straight one.
     """
     objects, complete = [], True
     for o in ET.parse(path).getroot().iter("object"):
@@ -45,9 +51,11 @@ def read_label(path: str) -> tuple[list[dict], bool]:
         if poly is not None:
             xs = [float(poly.findtext(f"x{i}")) for i in range(1, 5)]
             ys = [float(poly.findtext(f"y{i}")) for i in range(1, 5)]
+            area = _polygon_area(xs, ys)
         elif box is not None:
             xs = [float(box.findtext("xmin")), float(box.findtext("xmax"))]
             ys = [float(box.findtext("ymin")), float(box.findtext("ymax"))]
+            area = (xs[1] - xs[0]) * (ys[1] - ys[0])
         else:
             complete = False
             continue
@@ -57,7 +65,7 @@ def read_label(path: str) -> tuple[list[dict], bool]:
         x1, y1 = max(min(xs) - BORDER, 0), max(min(ys) - BORDER, 0)
         x2, y2 = min(max(xs) - BORDER, WIDTH), min(max(ys) - BORDER, HEIGHT)
         if x2 - x1 >= 2 and y2 - y1 >= 2:
-            objects.append({"class": name, "box": [x1, y1, x2, y2]})
+            objects.append({"class": name, "box": [x1, y1, x2, y2], "area": round(area, 1)})
     return objects, complete
 
 

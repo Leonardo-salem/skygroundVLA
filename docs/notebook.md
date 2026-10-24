@@ -218,3 +218,16 @@ only if broken (parse under 90%, or val F1_inst not above its input's zero-shot 
 decision rule: D2 passes when, on the 701 val night expressions, RGB + thermal beats RGB only in image-level
 accuracy by at least 1 point with a paired exact McNemar p < 0.05; then test is read once for both and the night
 comparison reported on test. Lit night and day reported without a gate.
+
+## 2026-10-24 14:30  D2: hand check of 200 DVRef expressions, and a size fix (#36, #47)
+config: 200 expressions drawn with seed 36 across all splits, 67 night / 67 lit night / 66 day, each drawn on both
+images with its targets (red), the other labelled vehicles of its class (blue) and, for relations, the landmark
+(green); judged by eye against what is visible.
+result: 177 correct (88.5%); 20 limited by DroneVehicle's labels (10%): partly visible vehicles at the image edge
+left unlabelled, the dataset's truck / freight car and van / car split disagreeing with how a person names the
+vehicle, and two mislabels (a bus labelled car, a long truck labelled van); 3 generator flaws (1.5%): every "the
+largest car" in the sample picked a diagonally parked car, because size came from the axis-aligned box.
+decision: size now uses the oriented polygon's area, and a size winner touching the image edge is skipped (#47);
+the three flawed pairs no longer get a "largest" expression (their top cars are within 1.25x by true area).
+Regenerated: train 33,647, val 2,785 (night still 701), test 16,503. The label limits stay: they touch every model
+alike, so they do not bias the RGB vs RGB + thermal comparison.
