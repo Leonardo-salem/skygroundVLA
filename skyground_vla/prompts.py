@@ -11,18 +11,21 @@ MAX_PIXELS = 1_000_000
 
 # Zero-shot: Qwen's native JSON box list. Fine-tuned: plain boxes, 16 tokens a box against 29 for the JSON list
 # (45 with the labels the zero-shot model adds).
-FIND = (
-    'Locate every object described by: "{expr}". Reply with only a JSON list with one {{"bbox_2d": [x1, y1, x2, y2]}} '
-    "per matching object, or [] if nothing matches."
-)
-FIND_PLAIN = (
-    'Locate every object described by: "{expr}". Reply with only the boxes as "x1 y1 x2 y2; x1 y1 x2 y2", or none.'
-)
-ANSWERS = ("json", "plain")
+LOCATE = 'Locate every object described by: "{expr}".'
+REPLY = {
+    "json": 'Reply with only a JSON list with one {{"bbox_2d": [x1, y1, x2, y2]}} per matching object, or [] if nothing '
+    "matches.",
+    "plain": 'Reply with only the boxes as "x1 y1 x2 y2; x1 y1 x2 y2", or none.',
+}
+ANSWERS = tuple(REPLY)
+# thermoground's two-image input: RGB first, thermal second, boxes on the RGB image.
+TWO_IMAGES = "Image 1 is an RGB image and image 2 is a thermal infrared image of the same scene."
+ON_IMAGE_1 = "The boxes refer to image 1."
 
 
 def messages(expr: str, n_images: int = 1, answer: str = "json") -> list[dict]:
-    text = (FIND if answer == "json" else FIND_PLAIN).format(expr=expr)
+    parts = [LOCATE, REPLY[answer]] if n_images == 1 else [TWO_IMAGES, LOCATE, ON_IMAGE_1, REPLY[answer]]
+    text = " ".join(parts).format(expr=expr)
     return [{"role": "user", "content": [{"type": "image"}] * n_images + [{"type": "text", "text": text}]}]
 
 

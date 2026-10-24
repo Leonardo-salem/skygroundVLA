@@ -32,11 +32,11 @@ def size_batches(samples: list[dict], batch_size: int, rng: random.Random) -> li
     return batches
 
 
-def collate(batch: list[dict], processor, scale: float = 1.0) -> dict:
+def collate(batch: list[dict], processor, scale: float = 1.0, sensors: tuple = ("rgb",)) -> dict:
     """Prompt + plain answer per sample, labels on the answer tokens only; images resized by scale per side."""
     texts, images, answers = [], [], []
     for s in batch:
-        ims = inference.load_images(s)
+        ims = inference.load_images(s, sensors)
         # the grid is relative to the image, so the answer is written from the original size
         w, h = ims[0].size
         if scale != 1.0:

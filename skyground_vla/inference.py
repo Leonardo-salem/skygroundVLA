@@ -30,8 +30,9 @@ def load_processor(name: str, max_pixels: int = prompts.MAX_PIXELS, padding_side
     return processor
 
 
-def load_images(sample: dict) -> list[Image.Image]:
-    return [Image.open(sample["sensors"]["rgb"]).convert("RGB")]
+def load_images(sample: dict, sensors: tuple = ("rgb",)) -> list[Image.Image]:
+    """The sample's images for the given sensors, in that order (the first is the one boxes refer to)."""
+    return [Image.open(sample["sensors"][k]).convert("RGB") for k in sensors]
 
 
 def rescale(image: Image.Image, scale: float) -> Image.Image:
@@ -58,6 +59,7 @@ def predict(
     max_new_tokens: int,
     answer: str = "json",
     scale: float = 1.0,
+    sensors: tuple = ("rgb",),
 ) -> list[dict]:
     """Greedy answer per sample: raw text, boxes in original pixels (None if unparsed), token counts."""
     # The config's only eos is <|endoftext|>; without <|im_end|> a model can run on into a made-up new turn.
@@ -66,7 +68,7 @@ def predict(
     out = []
     for i in range(0, len(samples), batch_size):
         batch = samples[i : i + batch_size]
-        images = list(pool.map(load_images, batch))
+        images = list(pool.map(lambda s: load_images(s, sensors), batch))
         sizes = [ims[0].size for ims in images]
         if scale != 1.0:
             images = [[rescale(im, scale) for im in ims] for ims in images]

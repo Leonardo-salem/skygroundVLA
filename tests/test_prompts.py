@@ -78,3 +78,24 @@ def test_boxes_in_pixels_use_the_given_size():
     assert prompts.boxes_in_pixels("none", "plain", 1400, 788) == []
     assert prompts.boxes_in_pixels("1 2 3", "plain", 1400, 788) is None
     assert prompts.boxes_in_pixels('[{"bbox_2d": [0, 0, 1000, 1000]}]', "json", 960, 540) == [[0, 0, 960, 540]]
+
+
+def test_one_image_prompts_are_unchanged():
+    # the text the D1 models were trained and scored with
+    json_text = prompts.messages("the red car", 1, "json")[0]["content"][1]["text"]
+    plain_text = prompts.messages("the red car", 1, "plain")[0]["content"][1]["text"]
+    assert json_text == (
+        'Locate every object described by: "the red car". Reply with only a JSON list with one '
+        '{"bbox_2d": [x1, y1, x2, y2]} per matching object, or [] if nothing matches.'
+    )
+    assert plain_text == (
+        'Locate every object described by: "the red car". Reply with only the boxes as "x1 y1 x2 y2; x1 y1 x2 y2", or none.'
+    )
+
+
+def test_two_image_prompt_names_both_images_and_the_box_frame():
+    m = prompts.messages("the leftmost truck", 2, "plain")[0]["content"]
+    assert m[:2] == [{"type": "image"}, {"type": "image"}]
+    text = m[2]["text"]
+    assert text.startswith("Image 1 is an RGB image and image 2 is a thermal infrared image")
+    assert "The boxes refer to image 1." in text and '"the leftmost truck"' in text
