@@ -22,8 +22,8 @@ def test_polygon_and_bndbox_become_cropped_axis_aligned_boxes(tmp_path):
     objects, complete = dv.read_label(path)
     assert complete
     assert objects == [
-        {"class": "car", "box": [33.0, 359.0, 65.0, 432.0]},
-        {"class": "freight car", "box": [100.0, 200.0, 160.0, 230.0]},
+        {"class": "car", "box": [33.0, 359.0, 65.0, 432.0], "area": 2091.0},
+        {"class": "freight car", "box": [100.0, 200.0, 160.0, 230.0], "area": 1800.0},
     ]
 
 
@@ -35,7 +35,7 @@ def test_boxes_are_clipped_to_the_crop_and_border_objects_dropped(tmp_path):
     )
     objects, complete = dv.read_label(path)
     assert complete
-    assert objects == [{"class": "bus", "box": [0, 50.0, 40.0, 90.0]}]
+    assert objects == [{"class": "bus", "box": [0, 50.0, 40.0, 90.0], "area": 2400.0}]
 
 
 @pytest.mark.parametrize("bad", [("car", "<point><x>350</x><y>504</y></point>"), ("*", POLYGON.format(*[200] * 8))])
@@ -66,3 +66,11 @@ def test_manifest_counts_and_files():
     assert sum(counts.values()) + excluded == 28439
     for p in dv.pairs("val")[:50]:
         assert os.path.exists(os.path.join(ROOT, p["rgb"])) and os.path.exists(os.path.join(ROOT, p["tir"]))
+
+
+def test_area_is_the_polygons_not_the_boxs(tmp_path):
+    # a 20 x 50 car turned 45 degrees: its box is ~49 x 49 (2,450 px) but the car is 1,000 px
+    poly = POLYGON.format(200, 217.7, 214.1, 203.5, 249.5, 238.9, 235.4, 253.0)
+    [o], _ = dv.read_label(_label(tmp_path, ("car", poly)))
+    assert o["area"] == pytest.approx(1000, rel=0.01)
+    assert (o["box"][2] - o["box"][0]) * (o["box"][3] - o["box"][1]) > 2000

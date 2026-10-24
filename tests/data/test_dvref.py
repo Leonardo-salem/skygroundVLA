@@ -44,6 +44,14 @@ def test_smallest_skips_vehicles_cut_by_the_edge():
     assert c["the largest car"] == [big["box"]]
 
 
+def test_size_uses_the_true_area_not_the_box():
+    diagonal = {"class": "car", "box": [100, 100, 150, 150], "area": 1000}  # box 2,500 px
+    straight = {"class": "car", "box": [300, 300, 340, 340], "area": 1600}  # box 1,600 px
+    small = {"class": "car", "box": [500, 200, 520, 230], "area": 600}
+    c = exprs(dvref.candidates([diagonal, straight, small]), "extreme")
+    assert c["the largest car"] == [straight["box"]]
+
+
 def test_relation_to_a_unique_landmark():
     bus = obj("bus", 300, 250)
     near, far = obj("car", 350, 250), obj("car", 50, 50)
