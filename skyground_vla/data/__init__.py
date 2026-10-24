@@ -22,4 +22,8 @@ def load(name: str, split: str) -> list[dict]:
         from skyground_vla.data import refdrone
 
         return refdrone.load(split)
+    if name == "dvref":
+        from skyground_vla.data import dvref
+
+        return dvref.load(split)
     raise ValueError(f"unknown dataset: {name}")
