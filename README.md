@@ -7,15 +7,31 @@ that nothing matches. Later stages follow the confirmed target and fly from lang
 It continues [thermoground](https://github.com/Leonardo-salem/theromoground) (frozen at `v1.0-phase1`), which
 reached test Acc@0.5 88.50 / 87.79 / 83.22 on RGBT-GroundBench with Qwen3.5-4B, RGB and thermal as two images.
 
-Status: scaffold; first benchmark RefDrone. See [docs/status.md](docs/status.md) and
-[docs/architecture.md](docs/architecture.md).
+The stages, from finding objects in photos to flying from language without GPS, are in
+[docs/roadmap.md](docs/roadmap.md); the current state in [docs/status.md](docs/status.md).
 
 ## Layout
 
-    skyground_vla/   package: data/ (one module per dataset), metrics/ (one module per scoring scheme)
+    skyground_vla/   package
+      data/          one module per dataset, all in one sample format (RefDrone, DroneVehicle, DVRef)
+      metrics/       one module per scoring scheme, and the paired test
+      prompts.py     what the model is asked and how answers are parsed
+      inference.py   images to model inputs, batched generation, answers to boxes
+      training.py    pieces of the fine-tuning loop
+      train.py       training command line
+      eval.py        evaluation command line
+    scripts/         data preparation and analysis tools
+    runs/            one script per experiment (tracked); outputs in runs/<name>/ (untracked)
     tests/           mirrors the package; markers gpu and data
-    docs/            architecture, data catalog, environments, decisions, notebook, status
-    runs/            one script per run (tracked); outputs in runs/<name>/ (untracked)
+    docs/            roadmap, architecture, data catalog, environments, decisions, notebook, status
+
+## Where to start reading
+
+[docs/roadmap.md](docs/roadmap.md), then [docs/architecture.md](docs/architecture.md) and the decision records in
+[docs/decisions/](docs/decisions/). In the code, follow one sample: `data/__init__.py` (the sample format), a loader
+(`data/refdrone.py`), `prompts.py`, `inference.py`, `metrics/refdrone.py`, `eval.py`; then `training.py` and
+`train.py`. `runs/*.sh` hold the exact command of every experiment, and [docs/notebook.md](docs/notebook.md) tells
+the story in order.
 
 ## Setup
 
