@@ -173,3 +173,14 @@ result: loss 0.591 (steps 1-10), 0.419, 0.304; parse 96.9% on val and dev: passe
 the limit.
 decision: full run started at 12:36 by the GPU queue; ~17.5 h of training and ~3.5 h of evals. The step-800 rule
 of #27 can stop it after ~10 h.
+
+## 2026-10-24 13:32  D1: limited by the owner; how it ends (#27, #17)
+config: the VM was hibernated 2026-10-18 ~20:10 with #27 at step ~520; resumed 2026-10-24 13:09 from the step-400
+checkpoint. The owner judged RefDrone too hard to chase further (tiny objects, multi-target answers; NGDINO-B is a
+dense detector) and limited D1.
+decision: #27 stops right after its step-600 checkpoint (~15:50). Rules set now, before the results, and run
+unattended by `data/tmp/queue_d1_end.sh`: step 600 scored on the full val at 2x; D1's final model is whichever of
+#13 (step 1,460, 1x) and #27 step 600 (2x) has the higher full-val F1_inst; test is read once, for that model only
+(#17); then #27 step 600 on the full dev at 2x and zero-shot dev (#14). No vision-encoder run. D2 next.
+notes: step 600 is mid-schedule (learning rate at ~56% of peak), so it understates what 2x training would reach; it
+also differs from #13 in training set (sequence-based dev split) and steps.
