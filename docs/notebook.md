@@ -262,6 +262,6 @@ decision (owner): D1 closes with the test result of 20:28 (two columns above NGD
 put all four above; postponed to later development (#58). runs/d1_lora_2x/last is kept for the resume. Left in D1:
 the zero-shot dev baseline (#14, queued), the final model's speed (#16) and the guide page (#18).
 
-## 2026-10-24 21:20  Paused by the owner
+## 2026-10-24 21:19  Paused by the owner
 config: the owner stopped for a few days. All GPU jobs stopped cleanly: the D1 dev evaluation at 2x was cut (low
 value, dev is optimistic) and the D2 runs had not started. Resume order in docs/status.md.
