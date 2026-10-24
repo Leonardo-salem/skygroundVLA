@@ -241,3 +241,17 @@ and the operator is asked below a threshold; every stage reports its final model
 development, tracked in its own milestone and not scheduled: zoom on demand for tiny objects (#51), FP8 / TensorRT in
 the deployment repo (#52), a learned thermal token budget (#53), more sensors (#54), swarm behaviour beyond the shared
 map (#55). People as a target class: not planned. The roadmap is now in docs/roadmap.md.
+
+## 2026-10-24 20:28  D1: final model and its test read (#27, #17)
+config: owner's limit: #27 (2x input) stopped after its step-600 checkpoint; by the rule set before, D1's final model
+is the better of #13 and #27@600 by full-val F1_inst. Test read once for it (`data/tmp/queue_d1_end.sh`).
+result: full val (F1_inst / Acc_inst / F1_img / Acc_img): #13 50.42 / 33.77 / 40.07 / 25.42, #27@600 52.36 / 35.53 /
+38.52 / 24.23 (image-level McNemar 73 vs 56, p = 0.16; small-object recall 39.8% vs 31.7%) -> #27@600 is final.
+Test (3,432): 71.72 / 56.17 / 59.71 / 44.09 against NGDINO-B's 72.51 / 57.22 / 57.84 / 42.54. Bootstrap 95%
+intervals 70.49-73.02 / 54.69-57.79 / 57.93-61.36 / 42.34-45.66: NGDINO-B inside ours on three columns, below ours on
+F1_img. Parse 98.7%, 44 answers at the token limit, no-target 91 of 156, small-object recall 59.6%; 0.33 samples/s
+at batch 16 (2x input, 4,609 visual tokens), peak 28.1 GB.
+decision: D1's pass rule (all four above NGDINO-B) is not met: two columns above (F1_img significantly), two within a
+point and inside the interval. Reported as on par with the best published model and ahead on image-level F1, from a
+model stopped at 43% of its schedule. Val underestimated test by about 19 points F1_inst (small-object recall 39.8% on
+val, 59.6% on test): RefDrone's val scenes are harder than its test scenes, so val gaps overstate test gaps.
