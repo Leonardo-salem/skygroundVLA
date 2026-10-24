@@ -14,7 +14,10 @@ def main():
     p = argparse.ArgumentParser(description="Score a model on one split of a dataset.")
     p.add_argument("--model", default="Qwen/Qwen3.5-4B")
     p.add_argument("--adapter", help="LoRA adapter directory saved by train.py")
-    p.add_argument("--dataset", choices=["refdrone"], default="refdrone")
+    p.add_argument("--dataset", choices=["refdrone", "dvref"], default="refdrone")
+    p.add_argument(
+        "--sensors", nargs="+", default=["rgb"], help="images per sample, in order; boxes refer to the first"
+    )
     p.add_argument("--split", default="val")
     p.add_argument("--final", action="store_true", help="required for test: final models only, read once")
     p.add_argument("--limit", type=int, default=0, help="random subset, for smoke tests")
@@ -37,7 +40,7 @@ def main():
     torch.cuda.reset_peak_memory_stats()
     start = time.time()
     answers = inference.predict(
-        model, processor, samples, args.batch_size, args.max_new_tokens, args.answer, args.scale
+        model, processor, samples, args.batch_size, args.max_new_tokens, args.answer, args.scale, tuple(args.sensors)
     )
     elapsed = time.time() - start
 
@@ -56,10 +59,11 @@ def main():
         "vis_tokens": round(sum(r["vis_tokens"] for r in rows) / n, 1),
         "new_tokens": round(sum(r["new_tokens"] for r in rows) / n, 1),
         "peak_mem_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2),
+        "by": {k: refdrone.score_by(rows, k) for k in ("illumination", "type") if any(k in r for r in rows)},
     }
     with open(os.path.join(args.out, "metrics.json"), "w") as f:
         json.dump(m, f, indent=1)
-    print(json.dumps({k: v for k, v in m.items() if k not in vars(args)}))
+    print(json.dumps({k: v for k, v in m.items() if k not in vars(args) and k != "by"}))
 
 
 if __name__ == "__main__":

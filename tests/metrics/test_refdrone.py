@@ -124,3 +124,16 @@ def test_matches_the_original_on_random_scenes(seed):
             _bbox_overlaps(np.array(pred).reshape(-1, 4), np.array(targets).reshape(-1, 4)),
         )
         assert refdrone.expression(pred, targets)["tp"] == _original_tp(pred, targets)
+
+
+def test_score_by_groups_rows():
+    rows = [
+        {**refdrone.expression([A], [A]), "illumination": "night"},
+        {**refdrone.expression([], [A]), "illumination": "night"},
+        {**refdrone.expression([B], [B]), "illumination": "day"},
+        refdrone.expression([B], [B]),  # no field: left out
+    ]
+    by = refdrone.score_by(rows, "illumination")
+    assert list(by) == ["day", "night"]
+    assert by["night"]["n"] == 2 and by["night"]["acc_img"] == 50.0
+    assert by["day"] == {"n": 1, "f1_inst": 100.0, "acc_inst": 100.0, "f1_img": 100.0, "acc_img": 100.0}

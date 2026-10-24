@@ -68,3 +68,13 @@ def score(counts: list[dict]) -> dict:
         "instance": inst,
         "image": img,
     }
+
+
+def score_by(rows: list[dict], key: str) -> dict:
+    """The four columns per value of a sample field (e.g. illumination), from rows with expression() results."""
+    groups = {}
+    for r in rows:
+        if key in r:
+            groups.setdefault(r[key], []).append(r)
+    cols = ("n", "f1_inst", "acc_inst", "f1_img", "acc_img")
+    return {value: {c: s[c] for c in cols} for value, s in ((v, score(g)) for v, g in sorted(groups.items()))}

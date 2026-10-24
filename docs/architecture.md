@@ -34,8 +34,9 @@ Add a dataset:
 
 Add a sensor:
 1. A new key in each sample's `sensors` (e.g. `"depth"`), set by the loaders that have it.
-2. Its role in the prompt (`prompts.py`: which image it is and what it shows) and its image loading
-   (`inference.py`).
+2. Its role in the prompt (`prompts.py`: which image it is and what it shows; today one image, or RGB then thermal
+   with boxes on the RGB image). `--sensors rgb tir` in `train.py` / `eval.py` picks the images and their order;
+   `inference.load_images` reads them.
 3. A decision record if it changes how images are combined.
 
 Add a model or an answer format:
