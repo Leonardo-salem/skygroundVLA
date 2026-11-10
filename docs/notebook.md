@@ -295,7 +295,7 @@ result: subset F1_inst 66.4 at step 400, ~70 from step 1,600 on (plateau). Final
 decision: run A is the RGB side of the pass test; run B (RGB + thermal) started 20:32 UTC after a passing smoke test.
 notes: night is the weak group by far (27 vs 66 day), so there is room for the thermal image to help.
 
-## 2026-11-10 21:22  Research scan: related work since D0
+## 2026-11-10 21:04  Research scan: related work since D0
 config: papers and repositories from 2025-2026 on aerial grounding, RGB + thermal with language, and language-driven
 drones, checked against the plan.
 result:
