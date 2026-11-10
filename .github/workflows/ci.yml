@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install ruff pytest numpy==2.4.6
+      - run: pip install ruff pytest numpy==2.4.6 pillow==12.3.0 transformers==5.17.0
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -q -m "not gpu and not data"

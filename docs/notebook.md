@@ -265,3 +265,12 @@ the zero-shot dev baseline (#14, queued), the final model's speed (#16) and the 
 ## 2026-10-24 21:19  Paused by the owner
 config: the owner stopped for a few days. All GPU jobs stopped cleanly: the D1 dev evaluation at 2x was cut (low
 value, dev is optimistic) and the D2 runs had not started. Resume order in docs/status.md.
+
+## 2026-11-10 15:03  Resumed; D1 speed measurement set up (#16)
+config: the owner resumed the work. Queue: D2 zero-shot (#38), D2 LoRA smoke + RGB and RGB + thermal runs (#40),
+then the two D1 dev evaluations the pause cut (final model at 2x, zero-shot; #14), then the D1 speed runs.
+Speed (`skyground_vla/speed.py`, ported in idea from thermoground v1.0-phase1, thermoground/latency.py): batch 1,
+adapter merged into bf16, 200 val questions (seed 0) after 5 warm-up ones, timed by stage (image loading,
+preprocessing, vision tower, prefill, decoding); medians and p90s, peak GPU memory. Same tool for every stage's final
+model. For D1: the final model (#27 at step 600, 2x, 6 MP cap) and #13 (1x, 1 MP) for the cost of the upscaling
+(`runs/d1_speed.sh`). FP8 / TensorRT stays with #52.
