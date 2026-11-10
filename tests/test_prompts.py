@@ -99,3 +99,18 @@ def test_two_image_prompt_names_both_images_and_the_box_frame():
     text = m[2]["text"]
     assert text.startswith("Image 1 is an RGB image and image 2 is a thermal infrared image")
     assert "The boxes refer to image 1." in text and '"the leftmost truck"' in text
+
+
+def test_thermoground_prompts_match_phase1():
+    # thermoground v1.0-phase1, thermoground/prompts.py: RGB and RGBT, as its adapters were trained
+    one = prompts.messages("the red car", 1, "thermoground")[0]["content"]
+    two = prompts.messages("the red car", 2, "thermoground")[0]["content"]
+    assert one[1]["text"] == 'Locate the object described by: "the red car". Reply with only the bounding box as JSON.'
+    assert two[2]["text"] == (
+        "Image 1 is an RGB image and image 2 is a thermal infrared image of the same scene. "
+        'Locate the object described by: "the red car". The bounding box refers to image 1. '
+        "Reply with only the bounding box as JSON."
+    )
+    assert prompts.boxes_in_pixels('{"bbox_2d": [100, 200, 300, 400]}', "thermoground", 1000, 500) == [
+        [100, 100, 300, 200]
+    ]
