@@ -18,7 +18,8 @@ that grow it are in [roadmap.md](roadmap.md).
 - `inference.py`: images to model inputs, batched generation, answers to boxes.
 - `training.py`: pieces of the LoRA loop: micro-batches by image size, inputs with labels on the answer tokens only,
   the loss on the answer window, resumable state.
-- `train.py`, `eval.py`: command-line tools; `runs/<name>.sh` holds the exact command of every run,
+- `train.py`, `eval.py`, `speed.py` (seconds per question at batch 1 by stage, peak memory): command-line tools;
+  `runs/<name>.sh` holds the exact command of every run,
   `scripts/smoke.sh` the smoke test that comes before each training run. Outputs go to `runs/<name>/`:
   `metrics.json` / `metrics.jsonl` and one `predictions.jsonl` (or `<split>-step<N>.jsonl`) per evaluation.
 
