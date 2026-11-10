@@ -274,3 +274,23 @@ adapter merged into bf16, 200 val questions (seed 0) after 5 warm-up ones, timed
 preprocessing, vision tower, prefill, decoding); medians and p90s, peak GPU memory. Same tool for every stage's final
 model. For D1: the final model (#27 at step 600, 2x, 6 MP cap) and #13 (1x, 1 MP) for the cost of the upscaling
 (`runs/d1_speed.sh`). FP8 / TensorRT stays with #52.
+
+## 2026-11-10 20:53  D2: zero-shot baselines (#38)
+config: Qwen3.5-4B zero-shot on DVRef val (2,785), JSON answers, batch 32; RGB only vs RGB + thermal (two images,
+boxes on the RGB image). `runs/d2_zs.sh`.
+result (F1_inst / Acc_inst / F1_img / Acc_img): RGB 59.27 / 42.11 / 51.70 / 34.87; RGB + thermal 54.78 / 37.72 /
+52.61 / 35.69 (parse 96.1%). Acc_img by illumination, RGB vs RGB + thermal: day 41.15 vs 42.39 (McNemar 56 / 71, p
+0.21), lit night 40.86 vs 40.64 (p 0.91), night 16.55 vs 17.97 (11 / 21, p 0.11).
+decision: none rides on it (set before the run). Floors for #40's stop rule: RGB 59.27, RGB + thermal 54.78 F1_inst.
+notes: the untrained model does not use the thermal image. With two images at night it answers 91 of 701 in prose
+("There is no object belonging to the provided categories: ...") instead of JSON, counted as wrong. Neither input
+answers [] for the 151 no-target expressions. Two images: 0.73 vs 1.24 questions/s at batch 32.
+
+## 2026-11-10 20:55  D2: RGB-only LoRA (#40, run A)
+config: #13's recipe on DVRef train (33,647 after #47), RGB only, batch 4 x 4, 4,206 steps, evals every 400 on a fixed
+400-expression val subset. `runs/d2_lora_rgb.sh`. 2.23 s/step, peak 29.1 GB, 3.8 h with evals.
+result: subset F1_inst 66.4 at step 400, ~70 from step 1,600 on (plateau). Final model (step 4,206) on full val:
+69.62 / 53.96 / 68.98 / 54.47; Acc_img day 65.75, lit night 60.84, night 27.10 (zero-shot 16.55; McNemar 34 / 108, p
+4e-10). No-target expressions answered "none" 70.9% of the time (zero-shot 0%).
+decision: run A is the RGB side of the pass test; run B (RGB + thermal) started 20:32 UTC after a passing smoke test.
+notes: night is the weak group by far (27 vs 66 day), so there is room for the thermal image to help.
