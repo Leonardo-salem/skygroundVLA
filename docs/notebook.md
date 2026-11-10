@@ -310,3 +310,12 @@ result:
 - DroneCATS benchmark code still unreleased (README checked 2026-11-10).
 decision: none; proposals (DVGBench eval of the D1 model, target geolocation in D3 / D5, evaluating the D2 model on
 Drone-PUR once released) go to the owner.
+
+## 2026-11-10 22:00  D2: thermoground's S2 on DVRef, set up (#39)
+config: thermoground v1.0-phase1's S2 adapter (RGB + thermal as two images, trained on ground-level RGBT-GroundBench,
+step 3324) scored on DVRef val (2,785) without further training, with its own prompt and one-box JSON answer (ported
+as the `thermoground` answer format from thermoground v1.0-phase1, thermoground/prompts.py). `runs/d2_tg.sh`.
+decision rule: none rides on it; it is the transfer baseline next to zero-shot and the D2 LoRA runs. The fast model
+(m2_efficient) is left out: it needs a separate 250k-pixel cap for the thermal image that the eval path does not have,
+and S2 already answers how far phase 1 transfers. S2 answers one box per sentence, so expressions with several
+targets cannot be fully right; the score is reported overall, per illumination and per expression type.

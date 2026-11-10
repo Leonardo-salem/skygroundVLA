@@ -17,15 +17,25 @@ REPLY = {
     "matches.",
     "plain": 'Reply with only the boxes as "x1 y1 x2 y2; x1 y1 x2 y2", or none.',
 }
-ANSWERS = tuple(REPLY)
 # thermoground's two-image input: RGB first, thermal second, boxes on the RGB image.
 TWO_IMAGES = "Image 1 is an RGB image and image 2 is a thermal infrared image of the same scene."
 ON_IMAGE_1 = "The boxes refer to image 1."
+# thermoground v1.0-phase1's own prompts (thermoground/prompts.py), to score its adapters as they were trained: one box
+# as JSON, which parse_boxes reads.
+THERMOGROUND = {
+    1: 'Locate the object described by: "{expr}". Reply with only the bounding box as JSON.',
+    2: f'{TWO_IMAGES} Locate the object described by: "{{expr}}". The bounding box refers to image 1. Reply with only '
+    "the bounding box as JSON.",
+}
+ANSWERS = (*REPLY, "thermoground")
 
 
 def messages(expr: str, n_images: int = 1, answer: str = "json") -> list[dict]:
-    parts = [LOCATE, REPLY[answer]] if n_images == 1 else [TWO_IMAGES, LOCATE, ON_IMAGE_1, REPLY[answer]]
-    text = " ".join(parts).format(expr=expr)
+    if answer == "thermoground":
+        text = THERMOGROUND[n_images].format(expr=expr)
+    else:
+        parts = [LOCATE, REPLY[answer]] if n_images == 1 else [TWO_IMAGES, LOCATE, ON_IMAGE_1, REPLY[answer]]
+        text = " ".join(parts).format(expr=expr)
     return [{"role": "user", "content": [{"type": "image"}] * n_images + [{"type": "text", "text": text}]}]
 
 
@@ -64,7 +74,7 @@ def parse_plain(text: str) -> list[list[float]] | None:
 
 
 def parse(text: str, answer: str) -> list[list[float]] | None:
-    return parse_boxes(text) if answer == "json" else parse_plain(text)
+    return parse_plain(text) if answer == "plain" else parse_boxes(text)
 
 
 def boxes_in_pixels(text: str, answer: str, w: int, h: int) -> list[list[float]] | None:

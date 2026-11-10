@@ -25,7 +25,12 @@ def main():
     p.add_argument("--max-pixels", type=int, default=prompts.MAX_PIXELS)
     p.add_argument("--scale", type=float, default=1.0, help="resize each image by this factor per side first")
     p.add_argument("--max-new-tokens", type=int, default=1024)
-    p.add_argument("--answer", choices=prompts.ANSWERS, default="json", help="plain for adapters trained by train.py")
+    p.add_argument(
+        "--answer",
+        choices=prompts.ANSWERS,
+        default="json",
+        help="plain for adapters trained by train.py, thermoground for its own adapters",
+    )
     p.add_argument("--out", required=True)
     args = p.parse_args()
     if args.split == "test" and not args.final:
