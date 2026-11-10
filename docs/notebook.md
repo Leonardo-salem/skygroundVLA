@@ -294,3 +294,19 @@ result: subset F1_inst 66.4 at step 400, ~70 from step 1,600 on (plateau). Final
 4e-10). No-target expressions answered "none" 70.9% of the time (zero-shot 0%).
 decision: run A is the RGB side of the pass test; run B (RGB + thermal) started 20:32 UTC after a passing smoke test.
 notes: night is the weak group by far (27 vs 66 day), so there is room for the thermal image to help.
+
+## 2026-11-10 21:04  Research scan: related work since D0
+config: papers and repositories from 2025-2026 on aerial grounding, RGB + thermal with language, and language-driven
+drones, checked against the plan.
+result:
+- Drone-PUR (arXiv 2610.40801, 29 Oct 2026, Tianjin University) has a joint RGB + thermal grounding task on drone
+  images (MMR-G), sources including DroneVehicle; open-ended Acc@0.5: Gemini-3.5-flash 56.98, UAV-PUR-8B 53.18,
+  UAV-PUR-4B 46.74, Qwen3-VL-4B 23.20; data "coming soon". D0's "no aerial RGB-thermal grounding benchmark exists"
+  no longer holds. DVRef still differs: several targets per sentence, no-target answers, illumination groups,
+  scene-separated splits, a controlled RGB vs RGB + thermal comparison.
+- DVGBench (arXiv 2601.00998, ISPRS JPRS 2026): test set (873) and evaluation code released; best implicit-query
+  Acc@0.5 52.05 (DroneVG-R1-7B).
+- RefDrone: no published result above NGDINO-B (RefAerial and OTA-Det do not report it).
+- DroneCATS benchmark code still unreleased (README checked 2026-11-10).
+decision: none; proposals (DVGBench eval of the D1 model, target geolocation in D3 / D5, evaluating the D2 model on
+Drone-PUR once released) go to the owner.
