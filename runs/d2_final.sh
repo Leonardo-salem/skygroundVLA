@@ -10,9 +10,9 @@ last() { ls -d runs/$1/step-* | sort -t- -k2 -n | tail -1; }
 .venv/bin/python - <<'PY'
 import json
 from skyground_vla.metrics import paired, refdrone
-def rows(k):
+def load(k):
     return sorted(map(json.loads, open(f"runs/d2_lora_{k}/final_val/predictions.jsonl")), key=lambda r: r["id"])
-rows = {k: rows(k) for k in ("rgb", "rgbt")}
+rows = {k: load(k) for k in ("rgb", "rgbt")}
 assert [r["id"] for r in rows["rgb"]] == [r["id"] for r in rows["rgbt"]]
 night = {k: [r for r in v if r["illumination"] == "night"] for k, v in rows.items()}
 acc = {k: refdrone.score(v)["acc_img"] for k, v in night.items()}
