@@ -378,3 +378,13 @@ tokens median; peak 8.6 / 8.7 GB.
 decision: D2 passes on test by the rule of 2026-10-24. D2's final model is `runs/d2_lora_rgbt/step-4206`.
 notes: test agrees with val within 3 points on every overall column of both models. The thermal image costs ~5 ms at
 batch 1 (640 x 512 images; decoding is 85% of the time). All reference numbers are collected in docs/results.md.
+
+## 2026-11-11 16:10  Run outputs moved to the data volume (#70)
+config: the root disk had 3.7 GB free (floor 20 GB): run outputs lived in `runs/<name>/` on it, and the two D2 LoRA
+runs added 6.2 GB of checkpoints. The 18 output folders (11 GB) were copied to `data/runs/<name>/` with rsync, compared
+with `diff -r`, removed from the root disk and replaced by links `runs/<name>` -> `../data/runs/<name>`.
+result: root disk 14 GB free, volume 106 GB free. Every path in the run scripts, notebook and docs/results.md still
+resolves.
+decision: run outputs live on the volume from now on; `scripts/smoke.sh` and new run scripts create
+`data/runs/<name>` and the link before writing. The rest of the root disk (uv and Hugging Face caches, thermoground,
+dronevlm) is outside this repo.

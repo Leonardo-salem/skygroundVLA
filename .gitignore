@@ -1,5 +1,6 @@
 /data/
-runs/*/
+runs/*
+!runs/*.sh
 *.pt
 *.pth
 *.safetensors

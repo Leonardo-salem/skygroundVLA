@@ -22,7 +22,7 @@ The stages, from finding objects in photos to flying from language without GPS, 
       train.py       training command line
       eval.py        evaluation command line
     scripts/         data preparation and analysis tools
-    runs/            one script per experiment (tracked); outputs in runs/<name>/ (untracked)
+    runs/            one script per experiment (tracked); runs/<name> links to its outputs in data/runs/<name>/
     tests/           mirrors the package; markers gpu and data
     docs/            roadmap, architecture, data catalog, environments, decisions, results, notebook, status
 

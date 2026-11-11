@@ -11,4 +11,5 @@ Everything lives on the volume mounted at `data/` (not in git). Sizes as downloa
 | NGDINO checkpoints | RefDrone's published models (T, B, 5 and 50 epochs) | huggingface.co/sunzc-sunny/ngdino | not stated | `data/ngdino` | 13 GB |
 | RefDrone code | the benchmark's MMDetection code, for reference | github.com/sunzc-sunny/refdrone @ 86314ec | see repo | `data/refdrone-code` | 42 MB |
 | Qwen/Qwen3.5-4B | base model | huggingface.co, revision in `skyground_vla/__init__.py` | Qwen licence | `data/hf` | about 9 GB |
+| Run outputs | checkpoints, predictions and logs of every run; `runs/<name>` links here (moved from the root disk 2026-11-11, #70) | this repo | ours | `data/runs` | 11 GB (2026-11-11) |
 | thermoground adapters | trained LoRA adapters (S2, fast model, ...) | thermoground v1.0-phase1 | same as thermoground | `~/thermoground/data/backup_adapters` (read only) | 1.8 GB |

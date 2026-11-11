@@ -20,7 +20,8 @@ that grow it are in [roadmap.md](roadmap.md).
   the loss on the answer window, resumable state.
 - `train.py`, `eval.py`, `speed.py` (seconds per question at batch 1 by stage, peak memory): command-line tools;
   `runs/<name>.sh` holds the exact command of every run,
-  `scripts/smoke.sh` the smoke test that comes before each training run. Outputs go to `runs/<name>/`:
+  `scripts/smoke.sh` the smoke test that comes before each training run. Outputs go to `runs/<name>/`, a link to
+  `data/runs/<name>/` on the volume (the run script creates both first):
   `metrics.json` / `metrics.jsonl` and one `predictions.jsonl` (or `<split>-step<N>.jsonl`) per evaluation.
 
 Planned for the simulator stages (D4-D8), added when their first module arrives: `sim/` (simulator clients),
