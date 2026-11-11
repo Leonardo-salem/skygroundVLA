@@ -7,7 +7,7 @@ import time
 import torch
 
 from skyground_vla import data, inference, prompts
-from skyground_vla.metrics import refdrone
+from skyground_vla.metrics import refdrone, selective
 
 
 def main():
@@ -50,6 +50,9 @@ def main():
     elapsed = time.time() - start
 
     rows = [{**s, **a, **refdrone.expression(a["pred"], s["targets"])} for s, a in zip(samples, answers, strict=True)]
+    for r in rows:
+        for kind in selective.KINDS:
+            r[f"conf_{kind}"] = round(selective.confidence(r["token_logprobs"], kind), 4)
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "predictions.jsonl"), "w") as f:
         for r in rows:
@@ -65,6 +68,10 @@ def main():
         "new_tokens": round(sum(r["new_tokens"] for r in rows) / n, 1),
         "peak_mem_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2),
         "by": {k: refdrone.score_by(rows, k) for k in ("illumination", "type") if any(k in r for r in rows)},
+        "selective": {
+            k: selective.risk_coverage([r[f"conf_{k}"] for r in rows], [r["correct"] for r in rows])
+            for k in selective.KINDS
+        },
     }
     with open(os.path.join(args.out, "metrics.json"), "w") as f:
         json.dump(m, f, indent=1)
