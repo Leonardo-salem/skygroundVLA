@@ -86,7 +86,7 @@ def main():
     p = argparse.ArgumentParser(description="Seconds per question at batch 1 and peak memory of one model.")
     p.add_argument("--model", default="Qwen/Qwen3.5-4B")
     p.add_argument("--adapter", help="LoRA adapter directory saved by train.py, merged before timing")
-    p.add_argument("--dataset", choices=["refdrone", "dvref"], default="refdrone")
+    p.add_argument("--dataset", choices=["refdrone", "dvref", "m3ot"], default="refdrone")
     p.add_argument(
         "--sensors", nargs="+", default=["rgb"], help="images per sample, in order; boxes refer to the first"
     )
