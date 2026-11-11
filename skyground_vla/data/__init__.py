@@ -26,4 +26,8 @@ def load(name: str, split: str) -> list[dict]:
         from skyground_vla.data import dvref
 
         return dvref.load(split)
+    if name == "m3ot":
+        from skyground_vla.data import m3ot
+
+        return m3ot.load(split)
     raise ValueError(f"unknown dataset: {name}")
