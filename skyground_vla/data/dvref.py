@@ -55,8 +55,8 @@ def _at_border(box, w, h):
     return box[0] <= 1 or box[1] <= 1 or box[2] >= w - 1 or box[3] >= h - 1
 
 
-def _noun(cls, n):
-    return cls if n == 1 else PLURAL[cls]
+def _noun(cls, n, plural):
+    return cls if n == 1 else plural[cls]
 
 
 def _in_region(box, h, v, w, hgt):
@@ -72,15 +72,17 @@ def _in_region(box, h, v, w, hgt):
     return inside_h and inside_v
 
 
-def candidates(objects: list[dict], width: int = dv.WIDTH, height: int = dv.HEIGHT) -> dict[str, list[tuple]]:
-    """Every valid (expression, target boxes) of one pair, by type."""
+def candidates(
+    objects: list[dict], width: int = dv.WIDTH, height: int = dv.HEIGHT, plural: dict[str, str] = PLURAL
+) -> dict[str, list[tuple]]:
+    """Every valid (expression, target boxes) of one image, by type; `plural` names the classes asked about."""
     by_class, objects_of = {}, {}
     for o in objects:
         by_class.setdefault(o["class"], []).append(o["box"])
         objects_of.setdefault(o["class"], []).append(o)
     out = {"unique": [], "all": [], "region": [], "extreme": [], "relation": [], "none": []}
 
-    for cls in PLURAL:
+    for cls in plural:
         boxes = by_class.get(cls, [])
         if not boxes:
             out["none"].append((f"the {cls}", []))
@@ -88,7 +90,7 @@ def candidates(objects: list[dict], width: int = dv.WIDTH, height: int = dv.HEIG
         if len(boxes) == 1:
             out["unique"].append((f"the {cls}", boxes))
         elif len(boxes) <= MAX_TARGETS:
-            out["all"].append((f"all the {PLURAL[cls]}", boxes))
+            out["all"].append((f"all the {plural[cls]}", boxes))
         for h, v, phrase in REGIONS:
             inside = [_in_region(b, h, v, width, height) for b in boxes]
             if None in inside:
@@ -97,7 +99,7 @@ def candidates(objects: list[dict], width: int = dv.WIDTH, height: int = dv.HEIG
             if not targets:
                 out["none"].append((f"the {cls} {phrase}", []))
             elif len(targets) < len(boxes) and len(targets) <= MAX_TARGETS:
-                out["region"].append((f"the {_noun(cls, len(targets))} {phrase}", targets))
+                out["region"].append((f"the {_noun(cls, len(targets), plural)} {phrase}", targets))
         if len(boxes) >= 2:
             for name, key, lead in (
                 ("leftmost", lambda b: -_centre(b)[0], POSITION_MARGIN),

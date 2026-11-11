@@ -14,7 +14,7 @@ The stages, from finding objects in photos to flying from language without GPS, 
 ## Layout
 
     skyground_vla/   package
-      data/          one module per dataset, all in one sample format (RefDrone, DroneVehicle, DVRef)
+      data/          one module per dataset, all in one sample format (RefDrone, DroneVehicle, DVRef, M3OT)
       metrics/       one module per scoring scheme, and the paired test
       prompts.py     what the model is asked and how answers are parsed
       inference.py   images to model inputs, batched generation, answers to boxes
