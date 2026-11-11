@@ -496,7 +496,7 @@ the 74 unit tests still pass.
 notes: Unreal writes a 28 KB engine config to `~/.config/Epic` even with `-userdir`; the project's own Unreal files
 stay in `data/sim/userdir`. Next: the `sim/` module (#98) and the synthetic thermal camera (#99).
 
-## 2026-11-11 20:58  D4a: scripted flight with the model in the loop; D4a passes (#98, #99, #100)
+## 2026-11-11 20:55  D4a: scripted flight with the model in the loop; D4a passes (#98, #99, #100)
 config: `sim/airsim.py` (#98: connect, take off, frames by view, pose) and a synthetic thermal camera (#99: AirSim's
 infrared view draws segmentation IDs as grey levels; IDs set by object name, cars hottest; not physics, labelled
 "synthetic thermal" everywhere). `runs/d4_flight.sh` (`scripts/d4_flight.py`, commit b4e3db9, run from its worktree
