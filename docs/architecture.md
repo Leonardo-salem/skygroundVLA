@@ -18,6 +18,9 @@ that grow it are in [roadmap.md](roadmap.md).
 - `inference.py`: images to model inputs, batched generation, answers to boxes.
 - `training.py`: pieces of the LoRA loop: micro-batches by image size, inputs with labels on the answer tokens only,
   the loss on the answer window, resumable state.
+- `tracking.py`: single-object trackers (OpenCV CSRT, SAM 2.1 through transformers): a clip's frames and the target's
+  box in the first, its box in every frame. D3 seeds them with the grounding model's answer; `track.py` scores them
+  seeded with the true box (`metrics/tracking.py`: on target while the box centre is inside the true box).
 - `train.py`, `eval.py`, `speed.py` (seconds per question at batch 1 by stage, peak memory): command-line tools;
   `runs/<name>.sh` holds the exact command of every run,
   `scripts/smoke.sh` the smoke test that comes before each training run. Outputs go to `runs/<name>/`, a link to

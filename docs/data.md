@@ -13,4 +13,5 @@ Everything lives on the volume mounted at `data/` (not in git). Sizes as downloa
 | RefDrone code | the benchmark's MMDetection code, for reference | github.com/sunzc-sunny/refdrone @ 86314ec | see repo | `data/refdrone-code` | 42 MB |
 | Qwen/Qwen3.5-4B | base model | huggingface.co, revision in `skyground_vla/__init__.py` | Qwen licence | `data/hf` | about 9 GB |
 | Run outputs | checkpoints, predictions and logs of every run; `runs/<name>` links here (moved from the root disk 2026-11-11, #70) | this repo | ours | `data/runs` | 11 GB (2026-11-11) |
+| SAM 2.1 tiny / small | video segmentation used as a box tracker (D3) | huggingface.co/facebook/sam2.1-hiera-tiny, -small, revisions in `skyground_vla/__init__.py` | Apache 2.0 | `data/hf` | 156 / 184 MB |
 | thermoground adapters | trained LoRA adapters (S2, fast model, ...) | thermoground v1.0-phase1 | same as thermoground | `~/thermoground/data/backup_adapters` (read only) | 1.8 GB |
