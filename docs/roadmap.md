@@ -1,7 +1,8 @@
 # Roadmap
 
 What the project builds, stage by stage. Each stage is a GitHub milestone with its issues; every run and decision is
-in [notebook.md](notebook.md); the current state is in [status.md](status.md).
+in [notebook.md](notebook.md); the reference numbers are in [results.md](results.md); the current state is in
+[status.md](status.md).
 
 ## Goal
 
@@ -16,8 +17,8 @@ A drone system an operator can talk to, for civilian rescue and inspection, with
 
 | Stage | Builds | Passes when | Status |
 |---|---|---|---|
-| D1 RefDrone | language grounding on drone photos: one, several or no target | all four columns above NGDINO-B on test | done: test 71.7 / 56.2 / 59.7 / 44.1 vs NGDINO-B 72.5 / 57.2 / 57.8 / 42.5, ahead on both image-level columns, within a point on the others, from a run stopped at 43% (finishing it: #58) |
-| D2 DVRef | the first aerial RGB-thermal grounding set, and models trained on it | thermal beats RGB only at night, paired test | in progress |
+| D1 RefDrone | language grounding on drone photos: one, several or no target | all four columns above NGDINO-B on test | done: test 71.7 / 56.2 / 59.7 / 44.1 vs NGDINO-B 72.5 / 57.2 / 57.8 / 42.5, ahead on both image-level columns, within a point on the others, from a run stopped at 43% (finishing it: #58); 3.0 s per question |
+| D2 DVRef | the first aerial RGB-thermal grounding set, and models trained on it | thermal beats RGB only at night, paired test | done: on test, night image-level accuracy 29.4 with RGB only, 55.3 with RGB + thermal (p 6e-229); overall 82.0 / 69.9 / 77.3 / 64.3; 0.78 s per question |
 | D3 Find and track on video | the model picks the target once, a tracker follows; every answer has a confidence and the operator is asked below a threshold | time to lock, track survival and confidence measured | planned |
 | D4 Simulators | AirSim, then Isaac Sim with the PX4 autopilot; RGB and synthetic thermal cameras | a scripted flight runs headless in real time with the model in the loop | planned |
 | D5 Find, confirm, follow in simulation | the modular system: grounding model, tracker, controller | far above the untuned base model (6.2% success) | planned |
