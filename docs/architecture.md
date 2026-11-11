@@ -27,7 +27,12 @@ that grow it are in [roadmap.md](roadmap.md).
   `data/runs/<name>/` on the volume (the run script creates both first):
   `metrics.json` / `metrics.jsonl` and one `predictions.jsonl` (or `<split>-step<N>.jsonl`) per evaluation.
 
-Planned for the simulator stages (D4-D8), added when their first module arrives: `sim/` (simulator clients),
+- `sim/`: one client module per simulator. `sim/airsim.py` (D4a) connects to a world started headless by
+  `scripts/airsim.sh`, flies the drone and returns its camera views (RGB, synthetic thermal, segmentation) as images
+  of the same simulation step, plus its pose. Frames from a simulator go to the same `inference` functions as dataset
+  images.
+
+Planned for the simulator stages (D4-D8), added when their first module arrives:
 `control/` (tracker, follow controller), `agents/` (the VLA policy), `scenarios/` (task suites), `localization/`
 (position without GPS, D7), `mapping/` (the shared 3D semantic map, D8). Both are parts of the same system, not
 separate ones: GPS-denied conditions (GPS off or degraded, link lost, compass disturbed, smoke, night) are variants of
@@ -48,6 +53,13 @@ Add a sensor:
    with boxes on the RGB image). `--sensors rgb tir` in `train.py` / `eval.py` picks the images and their order;
    `inference.load_images` reads them.
 3. A decision record if it changes how images are combined.
+
+Add a simulator:
+1. A launcher in `scripts/` that starts it headless on the GPU and waits for its API.
+2. `skyground_vla/sim/<name>.py` with the same calls as `sim/airsim.py` (connect, take off, frames by view name,
+   pose); a shared interface only once two simulators need the same caller.
+3. Its worlds or assets in `docs/data.md`, its client in `docs/environments.md`, and tests in `tests/sim/` (live ones
+   marked `gpu` and skipped when no world is running).
 
 Add a model or an answer format:
 1. The model id and pinned revision in `REVISIONS`.
