@@ -1,0 +1,13 @@
+{
+  "SettingsVersion": 1.2,
+  "SimMode": "Multirotor",
+  "ViewMode": "NoDisplay",
+  "ClockSpeed": 1.0,
+  "CameraDefaults": {
+    "CaptureSettings": [
+      {"ImageType": 0, "Width": 640, "Height": 512, "FOV_Degrees": 90},
+      {"ImageType": 5, "Width": 640, "Height": 512, "FOV_Degrees": 90},
+      {"ImageType": 7, "Width": 640, "Height": 512, "FOV_Degrees": 90}
+    ]
+  }
+}

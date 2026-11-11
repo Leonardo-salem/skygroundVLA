@@ -1,0 +1,8 @@
+# AirSim's Python client (D4a). Install after requirements.txt, into the same environment:
+#   uv pip install --no-build-isolation --no-deps -r requirements-sim.txt
+# --no-build-isolation: airsim's setup.py imports numpy. --no-deps: it asks for opencv-contrib-python, which would
+# clash with the headless build in requirements.txt (cv2 is only used by one of its helpers).
+airsim==1.8.1
+msgpack-python==0.5.6
+msgpack-rpc-python==0.4.1
+tornado==4.5.3
