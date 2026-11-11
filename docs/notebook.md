@@ -478,3 +478,20 @@ reading test, changes nothing). With 2 errors in 64, test cannot rank the confid
 Both test errors are "the largest vehicle". Val's threshold answers alone only 8% on the busy dusk road and 41% on
 the easy day road where 97% of the answers are right: a per-scene or adaptive threshold is a D5 question. Thermal
 neither helps nor hurts the M3OT LoRA on these day / dusk scenes; M3OT's only night scene is in train.
+
+## 2026-11-11 20:21  D4a: AirSim headless on the VM (#97)
+config: the plan's first choice for D4a, DroneCATS's AirSim setup, is not released (github.com/naver-ai/DroneCATS:
+project page only, "Code" unchecked, last push 2026-10-17). Colosseum, the AirSim fork, is archived without
+binaries. Microsoft's AirSim v1.8.1 (MIT, 2022) ships prebuilt Linux worlds: Blocks (0.14 GB) and AirSimNH (2.1 GB)
+downloaded to `data/sim/airsim-1.8.1`. Owner, asked whether Isaac Sim + PX4 should come first: AirSim first, as
+planned, to keep DroneCATS's simulator for comparable numbers; Isaac Sim + PX4 next (#101).
+result: both worlds run headless on the L40 with `-RenderOffScreen` once `libvulkan1` is installed (apt): API up in
+about 30 s, take-off and climb to 40 m in 8 s. AirSimNH from 40 m looks down on a crossroads with houses, trees and
+cars. RGB + infrared frame pairs at 640 x 512 through the Python client: 17 per s (54 per s at the default 256 x 144).
+The infrared view is uniform grey per object until heat values are set (#99).
+decision: `scripts/airsim.sh <world>` starts a world headless with `scripts/airsim_settings.json` (cameras at
+640 x 512, 90 degrees). The client (`airsim` 1.8.1, which pins tornado 4.5.3 and msgpack 0.5.6) goes into the main
+environment from `requirements-sim.txt`, without its OpenCV dependency, which would clash with the headless build;
+the 74 unit tests still pass.
+notes: Unreal writes a 28 KB engine config to `~/.config/Epic` even with `-userdir`; the project's own Unreal files
+stay in `data/sim/userdir`. Next: the `sim/` module (#98) and the synthetic thermal camera (#99).
