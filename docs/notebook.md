@@ -334,3 +334,35 @@ centre offset of 0 px and median IoU 0.92-1.0 per group (about 4% under 0.5), so
 differs is which vehicles are labelled: at night 1,934 of the 8,942 infrared-labelled vehicles have no RGB label.
 Part of the gain, day included, is vehicles that are hard or impossible to see in RGB, the case thermal is for.
 No-target expressions: "none" 71.5% vs 70.9% (p 1.0).
+
+## 2026-11-11 06:21  D1: final model and zero-shot on dev (#14)
+config: the sequence-based dev split (#22: 1,811 expressions, 57 no-target). Zero-shot at 1 MP, batch 32
+(`runs/d1_zs_dev.sh`); D1's final model (#27 at step 600, 2x upscaled, 6 MP cap, batch 16), rerun after the
+2026-10-24 pause cut it short.
+result: zero-shot 50.77 / 34.02 / 43.07 / 27.44, final 67.51 / 51.14 / 54.72 / 38.87; image-level McNemar 82 / 289, p
+4e-28. No-target answered "none": 0 of 57 zero-shot (3.2 boxes each), 35 of 57 final. Acc_img by target count,
+zero-shot -> final: 1 target 69.2 -> 70.0, 2-3 19.8 -> 41.0, 4-6 4.8 -> 16.2, 7-10 1.1 -> 6.6, 11+ 0 -> 0. Target
+recall small 26.9 -> 39.8%, medium 56.2 -> 71.6%, large 72.5 -> 83.5%.
+decision: none rides on it; the zero-shot baseline is complete (#14 closed). #13's dev score is on the old image-based
+dev and is not comparable.
+
+## 2026-11-11 06:21  D1: speed of the final model (#16)
+config: `runs/d1_speed.sh`: `speed.py`, batch 1, adapter merged, bf16, L40, 200 val questions (seed 0) after 5
+warm-up ones; HF generate with the flash-linear-attention and causal-conv1d kernels.
+result (median ms, p90 in brackets): final (2x, 4,080 visual tokens) total 3,001 (9,274): load 64, preprocess 71,
+vision 337, prefill 368, decode 2,209 (8,434); #13 (1 MP, 943 visual tokens) total 1,595 (6,597), decode 1,449. Decode
+~45 ms per new token for both; median answers 50 and 33 tokens; peak 9.9 and 8.8 GB.
+decision: these are D1's reference bf16 numbers (#16 closed). FP8 and TensorRT-LLM belong to #52 (Later development).
+notes: decoding is 86% of the time for the final model, so latency follows the number of boxes in the answer; the 2x
+input costs ~585 ms more in vision + prefill and gives longer answers, 1.9x slower end to end.
+
+## 2026-11-11 06:21  D2: thermoground's S2 on DVRef (#39)
+config: as set up on 2026-11-10 22:00; `runs/d2_tg.sh`.
+result: full val 39.17 / 24.36 / 49.09 / 32.53, parse 100%; one box in 2,731 of 2,785 answers. On the 1,688
+single-target expressions, Acc_img zero-shot RGB + thermal / S2 / D2 LoRA RGB + thermal: day 54.99 / 55.40 / 77.70,
+lit night 56.36 / 59.49 / 77.69, night 24.44 / 40.36 / 67.94. S2 vs zero-shot at night: McNemar 24 / 95, p 4e-11;
+day p 0.88, lit night p 0.18.
+decision: none rides on it (#39 closed).
+notes: what transfers from phase 1 is reading the thermal image, which the untrained model does not do (#38); the
+ground-level training gives nothing in daylight from above, and relation sentences get worse (27.6 vs 31.3). The
+aerial task needs its own training: the D2 LoRA is 22-28 points above S2 on single-target expressions in every group.
