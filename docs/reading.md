@@ -32,3 +32,14 @@ vehicles IoU is too strict, so a frame is on target when the tracker's box centr
 
 - CSRT (Lukezic et al., CVPR 2017): https://arxiv.org/abs/1611.08461
 - SAM 2 (Ravi et al., 2024): https://arxiv.org/abs/2408.00714
+
+## Confidence and asking the operator (`inference.GreedyLogprobs`, `metrics/selective.py`)
+
+Greedy decoding already computes every answer token's probability; a logits processor keeps the chosen token's
+log-probability, and the answer's confidence is their geometric mean (or the least sure token's). Selective
+prediction sorts answers by confidence and answers only the top share: the risk-coverage curve plots accuracy against
+that share, its area (AURC) summarizes how well the confidence ranks right above wrong, and the operator threshold is
+the lowest confidence that keeps the answered share at the target accuracy.
+
+- Selective classification (Geifman and El-Yaniv, NeurIPS 2017): https://arxiv.org/abs/1705.08500
+- Language models (mostly) know what they know (Kadavath et al., 2022): https://arxiv.org/abs/2207.05221

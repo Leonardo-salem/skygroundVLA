@@ -402,6 +402,32 @@ decision: D3 uses M3OT; VTUAV deferred. Limits to report with D3's numbers: one 
 small val and test (34 and 16 targets), so confidence intervals go with every number.
 notes: a stride of 2 s gave only 57 val queries. Next: the lock probe (#74).
 
+## 2026-11-11 16:41  D3 lock probe: the D2 models on M3OT (#74)
+config: `runs/d3_lock_probe.sh`, eval only, plain answers for the D2 adapters, JSON for the base model, batch 32.
+result (F1_inst / Acc_inst / F1_img / Acc_img), val 111 (dusk): base RGB 32.58 / 19.46 / 48.98 / 32.43; D2 RGB
+18.18 / 10.45 / 30.77 / 18.92; D2 RGB + thermal 9.09 / 5.21 / 16.67 / 9.91. Train scenes (859): D2 RGB Acc_img 42.26
+(day 45.42, dusk 42.33, night 32.03), D2 RGB + thermal 15.37 (14.26 / 21.86 / 9.80). Nearest labelled vehicle to the
+answer's centre is the target: val 58 / 58 / 74 of 110; train 603 / 629 of 811 (D2 RGB / RGB + thermal).
+decision: Acc_img 9.91 < 80, so an M3OT LoRA is trained (#83), by the rule set before the run.
+notes: at 100-120 m a vehicle is ~11 px and the D2 boxes are a few pixels too loose for IoU 0.5. The D2 thermal model
+boxes the vehicle where the infrared image shows it (centre 2.2 px from the infrared box, 10.7 px from the RGB box;
+412 of 507), because DroneVehicle's pairs line up and M3OT's are 6-16 px apart. Greedy answers depend on the batch:
+the same 32 questions in a different batch changed 7 answers, so comparisons stay on full splits at one batch size.
+
+## 2026-11-11 17:04  D3 LoRA on M3OT: RGB + thermal and RGB (#83)
+config: `runs/d3_lora.sh`. #13's recipe on M3OT's 859 train queries, starting from the D2 final adapter of the same
+input (`train.py --init-adapter`, #82), effective batch 16, 2 epochs = 106 steps at 3.5 s (RGB + thermal) / 2.2 s
+(RGB), full val every 20 steps; final checkpoint = last step (rule set before the runs).
+result: smoke loss 0.98 -> 0.32 and 0.89 -> 0.34, parse 100%. Val Acc_img during training, RGB + thermal: 38.74,
+43.24, 39.64, 45.95, 45.95, 45.95; RGB: 38.74, 36.04, 36.94, 41.44, 37.84, 38.74. Final (merged, eval.py):
+RGB + thermal 43.64 / 28.32 / 60.76 / 44.14, RGB 38.18 / 24.02 / 55.26 / 38.74. RGB + thermal vs the D2 RGB + thermal
+model: McNemar 6 / 44, p 3e-8; right locks (one box, centre inside the target's box) 40 -> 57 of 110 (p 0.006).
+decision: the rule is met; `runs/d3_lora_rgbt/step-106` is D3's grounding model.
+notes: 859 queries are few; val (111, dusk) moves by 2-5 points between evals. The model's token confidence ranks
+its answers barely better than chance (#75: AURC 54.1 for the mean, ~55.9 for a random order; the 95%-right
+threshold answers 0.9%). Exploratory, after seeing val: the confidence of the x1 / y1 tokens alone ranked better
+(AURC ~40 vs ~48 random on right locks); reported on test next to the pre-registered one, not used to decide.
+
 ## 2026-11-11 17:18  M3OT: targets at the image border dropped (#88)
 config: found while rendering a val clip: in val (scene 08) 21 of 110 target queries start with the target touching
 the image border, 17 of them with a label frozen at the edge for all 5 s (no vehicle under it). They made 12 of SAM
@@ -410,3 +436,45 @@ result: a target must not touch the image border at its start frame; queries are
 stable and earlier predictions are rescored by id. Queries: train 850, val 90, test 64.
 decision: the tracker probe (#76) is rerun on the corrected val and its rule applied again; earlier val numbers are
 restated on the corrected set. The D3 LoRAs keep their training (9 of 859 train queries were border targets).
+
+## 2026-11-11 19:17  D3 on the corrected val: tracker, find and track, speed (#76, #77, #79, #91)
+config: everything restated on the corrected val (#88: 90 queries, 89 with a target, scene 08, dusk). Tracker probe
+`runs/d3_tracker.sh` (seeded with the true box, followed 5 s), then `runs/d3_find_track.sh`: the tracker picked by
+#76's rule, seeded with each model's start-frame answer, the operator threshold chosen on val (#75), the D2 models
+also on the train scenes by light, and speed at batch 1.
+result: Acc_img (eval.py) base RGB 37.78, D2 RGB 21.11, D2 RGB + thermal 10.00, D3 RGB 47.78, D3 RGB + thermal
+53.33 (vs D2 RGB + thermal: McNemar 4 / 43, p 3e-9; vs D3 RGB: 6 / 11, p 0.33). Tracker, survived 5 s, val / train
+scenes (87 / 724 episodes): SAM 2.1 tiny 97.70 / 98.90 (23.9 ms / frame), small 94.25 / 99.17, CSRT 96.55 / 96.41
+(15.7 ms, CPU); night (train) 96.75 / 98.37 / 95.12. Find and track, always answering, tracked 5 s of 89: D3 RGB +
+thermal 61.80 (right lock 62.92), D3 RGB 61.80 (8 / 8, p 1.0), D2 RGB + thermal 34.83, D2 RGB 39.33. Confidence
+(mean token log-probability, smaller AURC than the minimum): AURC 27.27 (RGB + thermal) and 33.10 (RGB); right at 50%
+coverage 71.11 and 68.89. 95%-right threshold: 0.7048 and 0.7207, answering alone 6.74% and 2.25% of the time. D2 on
+the train scenes, tracked (RGB + thermal / RGB): day 26.29 / 55.60, dusk 31.12 / 55.10, night 12.68 / 42.25. Speed
+(merged, batch 1, 90 val questions): RGB + thermal 785 ms median (decode 653 ms for 16 tokens), 8.7 GB peak.
+decision: SAM 2.1 tiny stays the tracker. D3 RGB + thermal with the mean confidence at 0.7048 is the system read on
+test (#93); RGB only runs next to it for the paired comparison.
+notes: the end-to-end loss is the start-frame answer, not the tracker: 61.80 of 62.92 right locks survive 5 s. The
+D2 thermal model's low numbers on the train scenes are the infrared offset (#74). Diagnostic chosen after seeing them
+(decides nothing): counting a lock inside either the RGB or the infrared box, D2 RGB + thermal finds the vehicle more
+often than RGB only, 61.7 vs 55.4 (102 / 51, p 5e-5; night 50.0 vs 44.4, p 0.27). The 95% target is far above what
+these 13 px vehicles at dusk allow, so the system mostly asks; the test also reports the risk-coverage figures. speed
+crashed on `--limit 100` > 90 val queries (#91, fixed in #92).
+
+## 2026-11-11 19:31  D3 test, read once; D3 passes (#77, #78, #79)
+config: `runs/d3_test.sh` (#93): M3OT test (scene 03, day; 53 target queries, 11 no-target), the M3OT LoRAs
+(`runs/d3_lora_rgbt/step-106`, RGB only next to it), SAM 2.1 tiny, each model's val confidence and threshold (mean;
+0.7048 RGB + thermal, 0.7207 RGB), and the tracker seeded with the true box. Test not read before.
+result: grounding RGB + thermal 96.23 / 93.94 / 98.08 / 96.88, RGB 92.45 / 88.24 / 96.08 / 93.75. Always
+answering, tracked 5 s: 96.23 and 92.45 (2 / 0, p 0.5); every right lock survived; true-box seeding 100.00 (42
+episodes). At the val threshold: 71.70% of targets asked, 15 answered alone (14 right), all 11 no-target queries
+answered "none": 26 of 64 answered alone, 25 right (96.2%). AURC on test: mean 2.85, min 0.65, x1 / y1 0.41
+(random 3.12); RGB only 3.57 / 1.64 / 0.60 (random 6.25). Time to lock: 785 ms per question (batch 1, merged) plus
+23-27 ms per tracker frame, about 0.81 s.
+decision: D3 passes by its criterion (time to lock, track survival and confidence measured, a video for the guide
+page): the guide has a D3 section with five clips (#78). Tag `d3-m3ot`. D3's system: the M3OT LoRA RGB + thermal,
+SAM 2.1 tiny, mean confidence at 0.7048.
+notes: test is far easier than val (median 3 vehicles in view vs 13.5, targets 21.4 px vs 12.6 px; measured after
+reading test, changes nothing). With 2 errors in 64, test cannot rank the confidences; the ranking evidence is val.
+Both test errors are "the largest vehicle". Val's threshold answers alone only 8% on the busy dusk road and 41% on
+the easy day road where 97% of the answers are right: a per-scene or adaptive threshold is a D5 question. Thermal
+neither helps nor hurts the M3OT LoRA on these day / dusk scenes; M3OT's only night scene is in train.
