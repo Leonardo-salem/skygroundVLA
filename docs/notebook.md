@@ -402,7 +402,7 @@ decision: D3 uses M3OT; VTUAV deferred. Limits to report with D3's numbers: one 
 small val and test (34 and 16 targets), so confidence intervals go with every number.
 notes: a stride of 2 s gave only 57 val queries. Next: the lock probe (#74).
 
-## 2026-11-11 17:20  M3OT: targets at the image border dropped (#88)
+## 2026-11-11 17:18  M3OT: targets at the image border dropped (#88)
 config: found while rendering a val clip: in val (scene 08) 21 of 110 target queries start with the target touching
 the image border, 17 of them with a label frozen at the edge for all 5 s (no vehicle under it). They made 12 of SAM
 2.1 tiny's 14 val failures when seeded with the true box. Train had 9 such targets (none frozen), test 1.
