@@ -495,3 +495,23 @@ environment from `requirements-sim.txt`, without its OpenCV dependency, which wo
 the 74 unit tests still pass.
 notes: Unreal writes a 28 KB engine config to `~/.config/Epic` even with `-userdir`; the project's own Unreal files
 stay in `data/sim/userdir`. Next: the `sim/` module (#98) and the synthetic thermal camera (#99).
+
+## 2026-11-11 20:58  D4a: scripted flight with the model in the loop; D4a passes (#98, #99, #100)
+config: `sim/airsim.py` (#98: connect, take off, frames by view, pose) and a synthetic thermal camera (#99: AirSim's
+infrared view draws segmentation IDs as grey levels; IDs set by object name, cars hottest; not physics, labelled
+"synthetic thermal" everywhere). `runs/d4_flight.sh` (`scripts/d4_flight.py`, commit b4e3db9, run from its worktree
+with PYTHONPATH set because CI kept #102-#104 queued): AirSimNH headless, take off to 60 m; phase 1, 10 s of free
+running while capturing RGB + synthetic thermal pairs; phase 2, fly north at 3 m/s for 60 simulated s, a pair every
+0.1 s into the video, and once per simulated second the simulator paused while the D3 model answers a sentence that
+DVRef's generator writes from the cars' boxes (found in the synthetic thermal frame, one grey level). RGB + synthetic
+thermal and RGB only, each on its own flight.
+result: phase 1 at 24.1 / 22.3 pairs per s and 1.000 sim s per wall s; flight 0.999 without the pauses, 0.45 / 0.49
+with them; model 1.12 / 0.96 s per answer in the loop (median); right lock 80.0 / 83.3% of 60 (exploratory, not
+paired: the cars drive, so the sentences differ). 9.3 cars in view per question, 142 m flown at 60.0-60.3 m.
+decision: D4a passes by the rule fixed in #100 (real time headless, frames reach the model, recorded). Next: D4b,
+Isaac Sim + Pegasus + PX4 (#101), which needs the owner's acceptance of NVIDIA's licence.
+notes: trained only on real M3OT video, the D3 model transfers to the simulated suburb without simulator training
+(80% vs 63% on M3OT val; easier scenes: larger cars at 60 m, daylight, 9 in view). Some wrong locks are ground-truth
+artefacts: the synthetic thermal mask includes cars seen through gaps in tree crowns that RGB barely shows; D5's
+ground truth should come from object poses. Answering every simulated second in real time would need the model under
+about 0.9 s including capture; D5 answers asynchronously while the tracker follows.
