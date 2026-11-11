@@ -1,7 +1,7 @@
 # Status
 
-- Stage: D2 passed (2026-11-11): on DVRef test, RGB + thermal more than doubles night image-level accuracy over RGB only (29.35 -> 55.30, McNemar p 6e-229). The baseline set is complete; every reference number, its predictions folder and how to compare against it are in [results.md](results.md). The GPU is idle: nothing queued.
-- Best numbers: D1 test 71.72 / 56.17 / 59.71 / 44.09 (NGDINO-B 72.51 / 57.22 / 57.84 / 42.54), 3.0 s per question at batch 1. D2 test, final model (RGB + thermal): 82.00 / 69.88 / 77.26 / 64.32, night Acc_img 55.30 (RGB only 29.35), 0.78 s per question.
+- Stage: D3 passed (2026-11-11): on recorded M3OT drone video, the M3OT LoRA (RGB + thermal) locks onto the vehicle a sentence names and SAM 2.1 tiny follows it; every answer carries a confidence, and below 0.7048 the operator is asked. The GPU is idle: nothing queued.
+- Best numbers: D1 test 71.72 / 56.17 / 59.71 / 44.09 (NGDINO-B 72.51 / 57.22 / 57.84 / 42.54), 3.0 s per question. D2 test night Acc_img 55.30 with thermal (RGB only 29.35), 0.78 s. D3 tracked 5 s: val (busy dusk road) 61.80, test (quiet day road) 96.23; confidence AURC 27.3 on val (random 36.7); 0.81 s from sentence to tracked box. All in [results.md](results.md).
 - Open: no PR, no branch.
-- Next: D3 (find and track on recorded RGB-thermal video), starting with the data check (VTUAV size and licence), no GPU.
-- Blocking: nothing. Owner's decisions pending from the 2026-11-10 research scan: DVGBench eval of the D1 model, target geolocation in D3 / D5, release timing and licence if the repo goes public.
+- Next: D4 (simulators, AirSim first): the DroneCATS release check, then the headless AirSim setup, no GPU training.
+- Blocking: the root disk has 14 GB free, under the 20 GB floor; the 31 GB outside this repo (uv cache 18 GB, Hugging Face cache 13 GB) is the owner's to clear. The data volume has 81 GB free. Owner's decisions pending: DVGBench eval of the D1 model, target geolocation in D3 / D5, release timing and licence if the repo goes public.

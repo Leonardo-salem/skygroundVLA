@@ -459,3 +459,22 @@ D2 thermal model's low numbers on the train scenes are the infrared offset (#74)
 often than RGB only, 61.7 vs 55.4 (102 / 51, p 5e-5; night 50.0 vs 44.4, p 0.27). The 95% target is far above what
 these 13 px vehicles at dusk allow, so the system mostly asks; the test also reports the risk-coverage figures. speed
 crashed on `--limit 100` > 90 val queries (#91, fixed in #92).
+
+## 2026-11-11 19:31  D3 test, read once; D3 passes (#77, #78, #79)
+config: `runs/d3_test.sh` (#93): M3OT test (scene 03, day; 53 target queries, 11 no-target), the M3OT LoRAs
+(`runs/d3_lora_rgbt/step-106`, RGB only next to it), SAM 2.1 tiny, each model's val confidence and threshold (mean;
+0.7048 RGB + thermal, 0.7207 RGB), and the tracker seeded with the true box. Test not read before.
+result: grounding RGB + thermal 96.23 / 93.94 / 98.08 / 96.88, RGB 92.45 / 88.24 / 96.08 / 93.75. Always
+answering, tracked 5 s: 96.23 and 92.45 (2 / 0, p 0.5); every right lock survived; true-box seeding 100.00 (42
+episodes). At the val threshold: 71.70% of targets asked, 15 answered alone (14 right), all 11 no-target queries
+answered "none": 26 of 64 answered alone, 25 right (96.2%). AURC on test: mean 2.85, min 0.65, x1 / y1 0.41
+(random 3.12); RGB only 3.57 / 1.64 / 0.60 (random 6.25). Time to lock: 785 ms per question (batch 1, merged) plus
+23-27 ms per tracker frame, about 0.81 s.
+decision: D3 passes by its criterion (time to lock, track survival and confidence measured, a video for the guide
+page): the guide has a D3 section with five clips (#78). Tag `d3-m3ot`. D3's system: the M3OT LoRA RGB + thermal,
+SAM 2.1 tiny, mean confidence at 0.7048.
+notes: test is far easier than val (median 3 vehicles in view vs 13.5, targets 21.4 px vs 12.6 px; measured after
+reading test, changes nothing). With 2 errors in 64, test cannot rank the confidences; the ranking evidence is val.
+Both test errors are "the largest vehicle". Val's threshold answers alone only 8% on the busy dusk road and 41% on
+the easy day road where 97% of the answers are right: a per-scene or adaptive threshold is a D5 question. Thermal
+neither helps nor hurts the M3OT LoRA on these day / dusk scenes; M3OT's only night scene is in train.

@@ -69,6 +69,47 @@ test: 16,503 expressions on 8,774 images (night 4,790 expressions on 2,651 image
 gain +25.95, McNemar 209 / 1,452, p 6e-229, 95% bootstrap interval over night images 24.4-27.6: D2 passes. D2's
 final model is the RGB + thermal one.
 
+## D3: M3OT (find and track on video)
+
+M3OT (#72, #73): queries generated from the RGB labels at one start frame per second, the target labelled for the
+next 5 s and clear of the image border (#88). val 90 queries (scene 08, dusk, 89 with a target), test 64 (scene 03,
+day, 53 with a target). Two images (RGB, then infrared) when thermal is used; boxes refer to the RGB image. Earlier
+val predictions (111 queries before #88) are rescored on the 90 current ids.
+
+Grounding, val:
+
+| model | input | F1_inst | Acc_inst | F1_img | Acc_img | predictions |
+|---|---|---|---|---|---|---|
+| zero-shot | RGB | 37.99 | 23.45 | 54.84 | 37.78 | `runs/d3_lock_probe/val_zs_rgb` |
+| D2 final, no M3OT training | RGB | 20.22 | 11.80 | 33.64 | 21.11 | `runs/d3_lock_probe/val_d2_rgb` |
+| D2 final, no M3OT training | RGB + thermal | 8.99 | 5.26 | 16.49 | 10.00 | `runs/d3_lock_probe/val_d2_rgbt` |
+| M3OT LoRA (#83, step 106) | RGB | 47.19 | 31.39 | 64.12 | 47.78 | `runs/d3_lora_rgb/final_val` |
+| **final** M3OT LoRA (#83, step 106) | RGB + thermal | 52.81 | 36.36 | 69.12 | 53.33 | `runs/d3_lora_rgbt/final_val` |
+
+Find and track (#77): the model answers once on the start frame; a right lock is one box whose centre lies inside
+the target's true box; SAM 2.1 tiny (#76) follows the model's box for 5 s (50 frames); tracked = a right lock still
+on target after 5 s. Percent of target queries, always answering:
+
+| model | input | val right lock | val tracked | test right lock | test tracked | tracks |
+|---|---|---|---|---|---|---|
+| D2 final | RGB | 42.70 | 39.33 | | | `runs/d3_find_track/val_d2_rgb` |
+| D2 final | RGB + thermal | 41.57 | 34.83 | | | `runs/d3_find_track/val_d2_rgbt` |
+| M3OT LoRA | RGB | 61.80 | 61.80 | 92.45 | 92.45 | `runs/d3_find_track/val_d3_rgb`, `runs/d3_test/d3_rgb` |
+| **final** M3OT LoRA | RGB + thermal | 62.92 | 61.80 | 96.23 | 96.23 | `runs/d3_find_track/val_d3_rgbt`, `runs/d3_test/d3_rgbt` |
+| tracker seeded with the true box | | | 97.70 | | 100.00 | `runs/d3_tracker/val_sam2.1-tiny`, `runs/d3_test/truth_sam2.1-tiny` |
+
+Test grounding (read once, `runs/d3_test/eval_d3_*`): RGB + thermal 96.23 / 93.94 / 98.08 / 96.88, RGB 92.45 /
+88.24 / 96.08 / 93.75. RGB + thermal vs RGB, tracked: val 8 / 8 (p 1.0), test 2 / 0 (p 0.5). Test is far easier
+than val (median 3 vehicles in view vs 13.5, targets 21.4 px vs 12.6); val is the estimate for a busy road.
+
+Confidence and operator threshold (#75): `conf_mean` (geometric mean of the answer tokens' probabilities) ranks
+better than `conf_min` on val, AURC 27.27 vs 37.71 (random 36.67); RGB only 33.10. Threshold for 95% right on val:
+0.7048. At it, val answers 7 of 90 queries alone (all right) and test 26 of 64 (25 right, 96.2%). Test has too few
+errors (2) to rank confidences.
+
+Trackers seeded with the true box (#76), survived 5 s, val 87 / train scenes 724 episodes: SAM 2.1 tiny 97.70 /
+98.90 (22.7-23.9 ms per frame, 1.5 GB), SAM 2.1 small 94.25 / 99.17, CSRT (CPU) 96.55 / 96.41.
+
 ## Speed
 
 Milliseconds per question at batch 1, adapter merged, bf16, one L40: median and p90 over 200 val questions after 5
@@ -80,5 +121,7 @@ warm-up ones (`speed.py`).
 | D1 #13 (1 MP) | 943 | 33 | 120 | 1,449 (6,445) | 1,595 (6,597) | 8.8 | `runs/d1_speed/lora_1x` |
 | D2 final, RGB only | 320 | 16 | 89 | 669 (6,021) | 772 (6,117) | 8.6 | `runs/d2_speed/rgb` |
 | D2 final, RGB + thermal | 640 | 16 | 94 | 658 (5,843) | 777 (5,957) | 8.7 | `runs/d2_speed/rgbt` |
+| D3 final, RGB only (M3OT, 90 val questions) | 320 | 16 | 88 | 658 (661) | 762 (776) | 8.6 | `runs/d3_find_track/speed_d3_rgb` |
+| D3 final, RGB + thermal (M3OT, 90 val questions) | 640 | 16 | 95 | 653 (663) | 785 (846) | 8.7 | `runs/d3_find_track/speed_d3_rgbt` |
 
 Decoding costs ~45 ms per new token, so latency grows with the number of boxes in the answer.
