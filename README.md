@@ -8,7 +8,8 @@ It continues [thermoground](https://github.com/Leonardo-salem/theromoground) (fr
 reached test Acc@0.5 88.50 / 87.79 / 83.22 on RGBT-GroundBench with Qwen3.5-4B, RGB and thermal as two images.
 
 The stages, from finding objects in photos to flying from language without GPS, are in
-[docs/roadmap.md](docs/roadmap.md); the current state in [docs/status.md](docs/status.md).
+[docs/roadmap.md](docs/roadmap.md); the current state in [docs/status.md](docs/status.md); every reference number in
+[docs/results.md](docs/results.md).
 
 ## Layout
 
@@ -23,7 +24,7 @@ The stages, from finding objects in photos to flying from language without GPS, 
     scripts/         data preparation and analysis tools
     runs/            one script per experiment (tracked); outputs in runs/<name>/ (untracked)
     tests/           mirrors the package; markers gpu and data
-    docs/            roadmap, architecture, data catalog, environments, decisions, notebook, status
+    docs/            roadmap, architecture, data catalog, environments, decisions, results, notebook, status
 
 ## Where to start reading
 
