@@ -428,11 +428,11 @@ its answers barely better than chance (#75: AURC 54.1 for the mean, ~55.9 for a 
 threshold answers 0.9%). Exploratory, after seeing val: the confidence of the x1 / y1 tokens alone ranked better
 (AURC ~40 vs ~48 random on right locks); reported on test next to the pre-registered one, not used to decide.
 
-## 2026-11-11 17:14  D3 tracker: SAM 2.1 tiny (#76)
-config: `runs/d3_tracker.sh` (PR #86): CSRT (CPU), SAM 2.1 tiny / small (transformers, box prompt, mask extent as
-the box), seeded with the true box of each val target, followed 5 s on RGB. On target = box centre inside the true
-box; lost = 10 frames (1 s) off target in a row.
-result (103 episodes): SAM 2.1 tiny on target 88.62%, survived 86.41%, 23.6 ms/frame; small 86.95 / 83.50 / 25.6;
-CSRT 87.86 / 85.44 / 15.2 ms on the CPU.
-decision: SAM 2.1 tiny by the rule (most episodes surviving on val).
-notes: one episode separates it from CSRT, which needs no GPU: worth remembering for the deployment repo (#52).
+## 2026-11-11 17:18  M3OT: targets at the image border dropped (#88)
+config: found while rendering a val clip: in val (scene 08) 21 of 110 target queries start with the target touching
+the image border, 17 of them with a label frozen at the edge for all 5 s (no vehicle under it). They made 12 of SAM
+2.1 tiny's 14 val failures when seeded with the true box. Train had 9 such targets (none frozen), test 1.
+result: a target must not touch the image border at its start frame; queries are filtered after sampling, so ids are
+stable and earlier predictions are rescored by id. Queries: train 850, val 90, test 64.
+decision: the tracker probe (#76) is rerun on the corrected val and its rule applied again; earlier val numbers are
+restated on the corrected set. The D3 LoRAs keep their training (9 of 859 train queries were border targets).
