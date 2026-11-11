@@ -436,3 +436,26 @@ result: a target must not touch the image border at its start frame; queries are
 stable and earlier predictions are rescored by id. Queries: train 850, val 90, test 64.
 decision: the tracker probe (#76) is rerun on the corrected val and its rule applied again; earlier val numbers are
 restated on the corrected set. The D3 LoRAs keep their training (9 of 859 train queries were border targets).
+
+## 2026-11-11 19:17  D3 on the corrected val: tracker, find and track, speed (#76, #77, #79, #91)
+config: everything restated on the corrected val (#88: 90 queries, 89 with a target, scene 08, dusk). Tracker probe
+`runs/d3_tracker.sh` (seeded with the true box, followed 5 s), then `runs/d3_find_track.sh`: the tracker picked by
+#76's rule, seeded with each model's start-frame answer, the operator threshold chosen on val (#75), the D2 models
+also on the train scenes by light, and speed at batch 1.
+result: Acc_img (eval.py) base RGB 37.78, D2 RGB 21.11, D2 RGB + thermal 10.00, D3 RGB 47.78, D3 RGB + thermal
+53.33 (vs D2 RGB + thermal: McNemar 4 / 43, p 3e-9; vs D3 RGB: 6 / 11, p 0.33). Tracker, survived 5 s, val / train
+scenes (87 / 724 episodes): SAM 2.1 tiny 97.70 / 98.90 (23.9 ms / frame), small 94.25 / 99.17, CSRT 96.55 / 96.41
+(15.7 ms, CPU); night (train) 96.75 / 98.37 / 95.12. Find and track, always answering, tracked 5 s of 89: D3 RGB +
+thermal 61.80 (right lock 62.92), D3 RGB 61.80 (8 / 8, p 1.0), D2 RGB + thermal 34.83, D2 RGB 39.33. Confidence
+(mean token log-probability, smaller AURC than the minimum): AURC 27.27 (RGB + thermal) and 33.10 (RGB); right at 50%
+coverage 71.11 and 68.89. 95%-right threshold: 0.7048 and 0.7207, answering alone 6.74% and 2.25% of the time. D2 on
+the train scenes, tracked (RGB + thermal / RGB): day 26.29 / 55.60, dusk 31.12 / 55.10, night 12.68 / 42.25. Speed
+(merged, batch 1, 90 val questions): RGB + thermal 785 ms median (decode 653 ms for 16 tokens), 8.7 GB peak.
+decision: SAM 2.1 tiny stays the tracker. D3 RGB + thermal with the mean confidence at 0.7048 is the system read on
+test (#93); RGB only runs next to it for the paired comparison.
+notes: the end-to-end loss is the start-frame answer, not the tracker: 61.80 of 62.92 right locks survive 5 s. The
+D2 thermal model's low numbers on the train scenes are the infrared offset (#74). Diagnostic chosen after seeing them
+(decides nothing): counting a lock inside either the RGB or the infrared box, D2 RGB + thermal finds the vehicle more
+often than RGB only, 61.7 vs 55.4 (102 / 51, p 5e-5; night 50.0 vs 44.4, p 0.27). The 95% target is far above what
+these 13 px vehicles at dusk allow, so the system mostly asks; the test also reports the risk-coverage figures. speed
+crashed on `--limit 100` > 90 val queries (#91, fixed in #92).
