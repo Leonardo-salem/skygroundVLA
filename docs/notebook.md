@@ -401,3 +401,38 @@ train 859, val 111 (dusk), test 65 (day); mostly extremes (topmost / bottommost 
 decision: D3 uses M3OT; VTUAV deferred. Limits to report with D3's numbers: one night scene, tiny vehicles, one class,
 small val and test (34 and 16 targets), so confidence intervals go with every number.
 notes: a stride of 2 s gave only 57 val queries. Next: the lock probe (#74).
+
+## 2026-11-11 16:41  D3 lock probe: the D2 models on M3OT (#74)
+config: `runs/d3_lock_probe.sh`, eval only, plain answers for the D2 adapters, JSON for the base model, batch 32.
+result (F1_inst / Acc_inst / F1_img / Acc_img), val 111 (dusk): base RGB 32.58 / 19.46 / 48.98 / 32.43; D2 RGB
+18.18 / 10.45 / 30.77 / 18.92; D2 RGB + thermal 9.09 / 5.21 / 16.67 / 9.91. Train scenes (859): D2 RGB Acc_img 42.26
+(day 45.42, dusk 42.33, night 32.03), D2 RGB + thermal 15.37 (14.26 / 21.86 / 9.80). Nearest labelled vehicle to the
+answer's centre is the target: val 58 / 58 / 74 of 110; train 603 / 629 of 811 (D2 RGB / RGB + thermal).
+decision: Acc_img 9.91 < 80, so an M3OT LoRA is trained (#83), by the rule set before the run.
+notes: at 100-120 m a vehicle is ~11 px and the D2 boxes are a few pixels too loose for IoU 0.5. The D2 thermal model
+boxes the vehicle where the infrared image shows it (centre 2.2 px from the infrared box, 10.7 px from the RGB box;
+412 of 507), because DroneVehicle's pairs line up and M3OT's are 6-16 px apart. Greedy answers depend on the batch:
+the same 32 questions in a different batch changed 7 answers, so comparisons stay on full splits at one batch size.
+
+## 2026-11-11 17:04  D3 LoRA on M3OT: RGB + thermal and RGB (#83)
+config: `runs/d3_lora.sh`. #13's recipe on M3OT's 859 train queries, starting from the D2 final adapter of the same
+input (`train.py --init-adapter`, #82), effective batch 16, 2 epochs = 106 steps at 3.5 s (RGB + thermal) / 2.2 s
+(RGB), full val every 20 steps; final checkpoint = last step (rule set before the runs).
+result: smoke loss 0.98 -> 0.32 and 0.89 -> 0.34, parse 100%. Val Acc_img during training, RGB + thermal: 38.74,
+43.24, 39.64, 45.95, 45.95, 45.95; RGB: 38.74, 36.04, 36.94, 41.44, 37.84, 38.74. Final (merged, eval.py):
+RGB + thermal 43.64 / 28.32 / 60.76 / 44.14, RGB 38.18 / 24.02 / 55.26 / 38.74. RGB + thermal vs the D2 RGB + thermal
+model: McNemar 6 / 44, p 3e-8; right locks (one box, centre inside the target's box) 40 -> 57 of 110 (p 0.006).
+decision: the rule is met; `runs/d3_lora_rgbt/step-106` is D3's grounding model.
+notes: 859 queries are few; val (111, dusk) moves by 2-5 points between evals. The model's token confidence ranks
+its answers barely better than chance (#75: AURC 54.1 for the mean, ~55.9 for a random order; the 95%-right
+threshold answers 0.9%). Exploratory, after seeing val: the confidence of the x1 / y1 tokens alone ranked better
+(AURC ~40 vs ~48 random on right locks); reported on test next to the pre-registered one, not used to decide.
+
+## 2026-11-11 17:14  D3 tracker: SAM 2.1 tiny (#76)
+config: `runs/d3_tracker.sh` (PR #86): CSRT (CPU), SAM 2.1 tiny / small (transformers, box prompt, mask extent as
+the box), seeded with the true box of each val target, followed 5 s on RGB. On target = box centre inside the true
+box; lost = 10 frames (1 s) off target in a row.
+result (103 episodes): SAM 2.1 tiny on target 88.62%, survived 86.41%, 23.6 ms/frame; small 86.95 / 83.50 / 25.6;
+CSRT 87.86 / 85.44 / 15.2 ms on the CPU.
+decision: SAM 2.1 tiny by the rule (most episodes surviving on val).
+notes: one episode separates it from CSRT, which needs no GPU: worth remembering for the deployment repo (#52).
