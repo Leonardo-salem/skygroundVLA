@@ -28,7 +28,9 @@ def main():
         p.error("--threshold and --confidence go together")
 
     if args.seeds:
-        episodes = [json.loads(line) for line in open(args.seeds)]
+        # only the split's current queries (a predictions file can predate a change to them, #88)
+        current = {q["id"] for q in m3ot.load(args.split)}
+        episodes = [e for e in map(json.loads, open(args.seeds)) if e["id"] in current]
     else:
         # one episode per target and start frame (two expressions can name the same one)
         unique = {(q["sequence"], q["frame"], q["track"]): q for q in m3ot.load(args.split) if q["targets"]}

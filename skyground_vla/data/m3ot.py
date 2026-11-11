@@ -4,7 +4,9 @@
 Queries are generated from the RGB labels with DVRef's generator and the one class "vehicle": at a start frame every
 STRIDE frames, up to two single-target expressions of different types and, for a tenth of the start frames, a
 no-target one, sampled as in DVRef. A target must stay labelled for the FOLLOW frames after its start frame, so its
-track can be scored. RGB and infrared line up only roughly (boxes of the same vehicle 6-16 px apart); boxes refer to
+track can be scored, and must not touch the image border at the start frame: part of it is outside, and in val
+labels at the edge stay frozen while the vehicle is gone (#88). Those queries are dropped after sampling, so ids stay
+stable. RGB and infrared line up only roughly (boxes of the same vehicle 6-16 px apart); boxes refer to
 the RGB image. Splits are M3OT's own, by scene: val is scene 08, test scene 03.
 """
 
@@ -24,6 +26,11 @@ STRIDE = 10
 FOLLOW = 50
 SINGLE = ("unique", "region", "extreme")
 VEHICLE = {"vehicle": "vehicles"}
+BORDER = 1  # px from the image edge that counts as touching it
+
+
+def at_border(box: list[float]) -> bool:
+    return box[0] <= BORDER or box[1] <= BORDER or box[2] >= WIDTH - BORDER or box[3] >= HEIGHT - BORDER
 
 
 def sequences(split: str) -> list[str]:
@@ -80,6 +87,8 @@ def load(split: str) -> list[dict]:
         by_frame = tracks(name, split)
         for start in range(1, n_frames(name, split) - FOLLOW + 1, STRIDE):
             for k, (kind, expr, targets, track) in enumerate(at_frame(by_frame, start, f"{split}/{name}/{start}")):
+                if targets and at_border(targets[0]):
+                    continue
                 rows.append(
                     {
                         "dataset": "m3ot",
