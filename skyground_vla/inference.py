@@ -4,9 +4,20 @@ from concurrent.futures import ThreadPoolExecutor
 
 import torch
 from PIL import Image
-from transformers import AutoModelForImageTextToText, AutoProcessor
+from transformers import AutoModelForImageTextToText, AutoProcessor, LogitsProcessor, LogitsProcessorList
 
 from skyground_vla import REVISIONS, prompts
+
+
+class GreedyLogprobs(LogitsProcessor):
+    """Keeps the log-probability of the greedy choice at each step (output_scores would keep every logit)."""
+
+    def __init__(self):
+        self.steps = []
+
+    def __call__(self, input_ids, scores):
+        self.steps.append(torch.log_softmax(scores.float(), -1).max(-1).values)
+        return scores
 
 
 def load_model(name: str, adapter: str | None = None):
@@ -61,7 +72,8 @@ def predict(
     scale: float = 1.0,
     sensors: tuple = ("rgb",),
 ) -> list[dict]:
-    """Greedy answer per sample: raw text, boxes in original pixels (None if unparsed), token counts."""
+    """Greedy answer per sample: raw text, boxes in original pixels (None if unparsed), token counts, and the
+    log-probability of each answer token, the closing one included when the answer ended before the limit."""
     # The config's only eos is <|endoftext|>; without <|im_end|> a model can run on into a made-up new turn.
     eos = processor.tokenizer.convert_tokens_to_ids(["<|im_end|>", "<|endoftext|>"])
     pool = ThreadPoolExecutor(8)
@@ -76,18 +88,22 @@ def predict(
         inputs = processor(
             text=texts, images=[im for ims in images for im in ims], padding=True, return_tensors="pt"
         ).to(model.device)
+        logprobs = GreedyLogprobs()
         ids = model.generate(
             **inputs,
             max_new_tokens=max_new_tokens,
             do_sample=False,
             eos_token_id=eos,
             pad_token_id=processor.tokenizer.pad_token_id,
+            logits_processor=LogitsProcessorList([logprobs]),
         )
         new = ids[:, inputs["input_ids"].shape[1] :]
         answers = processor.batch_decode(new, skip_special_tokens=True)
         n_new = (~torch.isin(new, torch.tensor(eos + [processor.tokenizer.pad_token_id], device=new.device))).sum(1)
         vis = (inputs["image_grid_thw"].prod(-1) // 4).view(len(batch), -1).sum(-1)
-        for (w, h), text, n, v in zip(sizes, answers, n_new.tolist(), vis.tolist(), strict=True):
+        steps = torch.stack(logprobs.steps, 1).tolist()
+        for (w, h), text, n, v, lp in zip(sizes, answers, n_new.tolist(), vis.tolist(), steps, strict=True):
             pred = prompts.boxes_in_pixels(text, answer, w, h)
-            out.append({"raw": text, "pred": pred, "new_tokens": n, "vis_tokens": v})
+            lp = [round(x, 4) for x in lp[: min(n + 1, len(lp))]]
+            out.append({"raw": text, "pred": pred, "new_tokens": n, "vis_tokens": v, "token_logprobs": lp})
     return out
