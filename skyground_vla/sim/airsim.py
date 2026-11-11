@@ -3,6 +3,11 @@
 AirSim works in NED: x north, y east, z down, in metres. `pose` reports height above the start point as positive.
 The camera used is the downward one, as in the D2 / D3 data. The airsim package is imported only where it is needed,
 so the conversions here are testable without it.
+
+Synthetic thermal (#99): AirSim's infrared view draws each object's segmentation ID as its grey level, so `set_heat`
+assigns IDs by object name: vehicles hottest, animals warm, roofs and roads above walls, vegetation and water cool.
+It is not a physical thermal simulation (no emissivity, sun, time of day or engine state; every car is hot), so it
+likely overstates what thermal adds, and every result that uses it says "synthetic thermal".
 """
 
 import math
@@ -14,6 +19,17 @@ PORT = 41451
 CAMERA = "bottom_center"
 # AirSim ImageType values for the views used here
 KINDS = {"rgb": 0, "seg": 5, "tir": 7}
+# (object name regex, ID drawn as heat) for AirSimNH, applied in order: later patterns override earlier ones
+HEAT = [
+    (r".*", 60),
+    (r"(Road|Street|Driveway|driveway).*", 95),
+    (r"(Wall|House|Cladding|Chimney|Garage|Porch|Veranda).*", 80),
+    (r"Roof.*", 110),
+    (r"(Hedge|Garden|Tree|Fir|Birch|Oak|Leaves|InstancedFoliageActor|Landscape|Fence).*", 45),
+    (r"(Swimming|Pool).*", 25),
+    (r"(Deer|Raccoon).*", 200),
+    (r"Car.*", 215),
+]
 
 
 def connect(host: str = "127.0.0.1", port: int = PORT, timeout: int = 60):
@@ -25,6 +41,13 @@ def connect(host: str = "127.0.0.1", port: int = PORT, timeout: int = 60):
     client.enableApiControl(True)
     client.armDisarm(True)
     return client
+
+
+def set_heat(client, table: list[tuple[str, int]] = HEAT) -> None:
+    """Assign each object its synthetic heat (segmentation ID) by name, in table order."""
+    for pattern, heat in table:
+        if not client.simSetSegmentationObjectID(pattern, heat, True):
+            raise ValueError(f"no object matches {pattern!r}")
 
 
 def take_off(client, height: float, speed: float = 5.0) -> None:
