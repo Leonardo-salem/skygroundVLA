@@ -60,7 +60,8 @@ def evaluate(model, processor, splits, out, step, epoch, batch_size, scale, sens
 def main():
     p = argparse.ArgumentParser(description="LoRA fine-tuning on one dataset with plain box answers.")
     p.add_argument("--model", default="Qwen/Qwen3.5-4B")
-    p.add_argument("--dataset", choices=["refdrone", "dvref"], default="refdrone")
+    p.add_argument("--dataset", choices=["refdrone", "dvref", "m3ot"], default="refdrone")
+    p.add_argument("--init-adapter", help="start from this adapter's LoRA weights (same rank and target modules)")
     p.add_argument(
         "--sensors", nargs="+", default=["rgb"], help="images per sample, in order; boxes refer to the first"
     )
@@ -108,6 +109,12 @@ def main():
             target_modules=training.LLM_LINEARS,
         ),
     )
+    if args.init_adapter:
+        loaded = set_peft_model_state_dict(
+            model, load_file(os.path.join(args.init_adapter, "adapter_model.safetensors"))
+        )
+        if loaded.unexpected_keys or any("lora_" in k for k in loaded.missing_keys):
+            raise ValueError(f"{args.init_adapter} does not match this LoRA configuration")
     params = [p for p in model.parameters() if p.requires_grad]
     processor = inference.load_processor(args.model, args.max_pixels)
 
