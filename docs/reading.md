@@ -43,3 +43,14 @@ the lowest confidence that keeps the answered share at the target accuracy.
 
 - Selective classification (Geifman and El-Yaniv, NeurIPS 2017): https://arxiv.org/abs/1705.08500
 - Language models (mostly) know what they know (Kadavath et al., 2022): https://arxiv.org/abs/2207.05221
+
+## AirSim (`scripts/airsim.sh`, `sim/airsim.py`)
+
+An Unreal Engine plugin that simulates a multirotor (or car) with a simple flight controller and exposes it over an
+RPC API on port 41451: arm, take off, move by position or velocity, and render any camera as RGB, depth,
+segmentation or "infrared". The infrared view is not physics: it draws each object's segmentation ID as its grey
+level, so heat is whatever ID the client assigns by object name. Packaged worlds run without a display with
+`-RenderOffScreen` (Vulkan); simulation time can be paused while a slow model answers.
+
+- AirSim (Shah et al., 2017): https://arxiv.org/abs/1705.05065
+- API reference: https://microsoft.github.io/AirSim/apis/ and image types https://microsoft.github.io/AirSim/image_apis/
