@@ -21,3 +21,14 @@ Generation is greedy and stops at `<|im_end|>`; boxes are mapped back to origina
 
 - Qwen3-VL technical report (grounding format): https://arxiv.org/abs/2511.21631
 - Qwen2.5-VL cookbook, spatial understanding: https://github.com/QwenLM/Qwen2.5-VL/blob/main/cookbooks/spatial_understanding.ipynb
+
+## Tracking a box through a clip (`tracking.py`, `metrics/tracking.py`)
+
+CSRT is a correlation-filter tracker: it learns a filter from the target patch (HOG and colour features, weighted by
+a spatial reliability map) and finds the filter's peak in each new frame, updating as it goes; no training, CPU only.
+SAM 2 segments the prompted object in every frame: a memory bank of past frames' features and masks conditions each
+new frame's mask, and an occlusion head says when the object is gone. The box is the mask's extent. On 11 px aerial
+vehicles IoU is too strict, so a frame is on target when the tracker's box centre lies inside the true box.
+
+- CSRT (Lukezic et al., CVPR 2017): https://arxiv.org/abs/1611.08461
+- SAM 2 (Ravi et al., 2024): https://arxiv.org/abs/2408.00714
