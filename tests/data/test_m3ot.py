@@ -43,6 +43,11 @@ def test_only_vehicle_and_empty_frame():
     assert all(k == "none" for s in range(50) for k, *_ in m3ot.at_frame({}, 1, str(s)))
 
 
+def test_border():
+    assert m3ot.at_border([495, 0, 504, 7]) and m3ot.at_border([630, 300, 640, 310])
+    assert not m3ot.at_border([300, 200, 312, 212])
+
+
 def test_seeded():
     frames = by_frame({1: track(300, 100, LONG), 2: track(500, 400, LONG)})
     assert m3ot.at_frame(frames, 1, "a") == m3ot.at_frame(frames, 1, "a")
@@ -61,6 +66,7 @@ def test_splits():
             assert all(os.path.exists(p) for p in r["sensors"].values())
             assert (r["type"] == "none") == (not r["targets"]) == (r["track"] is None)
             if r["targets"]:
+                assert not m3ot.at_border(r["targets"][0])
                 assert cache[r["sequence"]][r["frame"]][r["track"]] == r["targets"][0]
                 assert r["track"] in cache[r["sequence"]][r["frame"] + m3ot.FOLLOW]
     assert m3ot.sequences("val") == ["1-08", "2-08"] and m3ot.sequences("test") == ["1-03", "2-03"]
