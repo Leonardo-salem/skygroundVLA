@@ -319,3 +319,18 @@ decision rule: none rides on it; it is the transfer baseline next to zero-shot a
 (m2_efficient) is left out: it needs a separate 250k-pixel cap for the thermal image that the eval path does not have,
 and S2 already answers how far phase 1 transfers. S2 answers one box per sentence, so expressions with several
 targets cannot be fully right; the score is reported overall, per illumination and per expression type.
+
+## 2026-11-11 02:33  D2: RGB + thermal LoRA; the night gate passes on val (#40, run B)
+config: run A's recipe and steps, RGB + thermal as two images (boxes on the RGB image). `runs/d2_lora_rgbt.sh`. 4.1
+s/step, peak 39.8 GB, 5.7 h of training plus evals; final train loss ~0.58 (run A ~0.71).
+result: subset F1_inst 79.6 at step 400, 82-83 from step 1,200 on. Final model (step 4,206) on full val: 83.83 / 72.54
+/ 79.44 / 67.22. Acc_img vs run A: day 70.91 vs 65.75 (McNemar 53 / 115, p 2e-6), lit night 69.58 vs 60.84 (45 / 122,
+p 2e-9), night 57.92 vs 27.10 (23 / 239, p 2e-46); all 121 / 476, p 1e-50.
+decision: D2 passes on val (rule: night Acc_img gain at least 1 point, p < 0.05). Test is read once for both models
+by `runs/d2_final.sh`, queued after #39's eval.
+notes: at night the RGB model mostly guesses (711 TP, 1,234 FP, 1,003 FN; with thermal 1,319 / 394 / 395). The boxes
+are DroneVehicle's infrared labels; checked against its separate RGB labels on val, matched pairs have a median
+centre offset of 0 px and median IoU 0.92-1.0 per group (about 4% under 0.5), so no box offset favours run B. What
+differs is which vehicles are labelled: at night 1,934 of the 8,942 infrared-labelled vehicles have no RGB label.
+Part of the gain, day included, is vehicles that are hard or impossible to see in RGB, the case thermal is for.
+No-target expressions: "none" 71.5% vs 70.9% (p 1.0).
