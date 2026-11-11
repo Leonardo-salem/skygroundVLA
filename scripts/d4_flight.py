@@ -23,7 +23,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from skyground_vla import inference
-from skyground_vla.data import dvref, m3ot
+from skyground_vla.data import m3ot
 from skyground_vla.metrics.selective import confidence
 from skyground_vla.metrics.tracking import lock
 from skyground_vla.sim import airsim as sim
@@ -39,24 +39,6 @@ def vehicle_boxes(tir: Image.Image) -> list[list[float]]:
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
     n, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
     return [[float(x), float(y), float(x + w), float(y + h)] for x, y, w, h, a in stats[1:n] if a >= MIN_AREA]
-
-
-def query(boxes: list[list[float]], width: int, height: int, rng: random.Random) -> tuple[str, str, list] | None:
-    """One single-target sentence about the cars, as M3OT's queries are made (target clear of the image border)."""
-    cands = dvref.candidates([{"class": "vehicle", "box": b} for b in boxes], width, height, m3ot.VEHICLE)
-    single = {
-        k: [(e, tg) for e, tg in cands[k] if len(tg) == 1 and not _at_border(tg[0], width, height)] for k in m3ot.SINGLE
-    }
-    kinds = [k for k in m3ot.SINGLE if single[k]]
-    if not kinds:
-        return None
-    kind = rng.choice(kinds)
-    expr, targets = rng.choice(single[kind])
-    return kind, expr, targets[0]
-
-
-def _at_border(box, width, height, margin=1):
-    return box[0] <= margin or box[1] <= margin or box[2] >= width - margin or box[3] >= height - margin
 
 
 def free_run(client, seconds: float) -> dict:
@@ -139,7 +121,7 @@ def main():
         if k % args.fps == 0:
             boxes = vehicle_boxes(frames["tir"])
             row["vehicles"] = len(boxes)
-            q = query(boxes, *frames["rgb"].size, rng)
+            q = m3ot.question(boxes, *frames["rgb"].size, rng)
             if q:
                 kind, expr, target = q
                 client.simPause(True)

@@ -81,6 +81,23 @@ def at_frame(by_frame: dict[int, dict[int, list]], start: int, seed: str) -> lis
     return [(kind, expr, tg, track_of[tuple(tg[0])] if tg else None) for kind, expr, tg in picked]
 
 
+def question(boxes: list[list[float]], width: int, height: int, rng: random.Random) -> tuple[str, str, list] | None:
+    """(type, expression, target box): one single-target sentence about the vehicles in any frame (a simulator's, D4),
+    written as M3OT's queries are, the target clear of the image border; None when no such sentence exists."""
+    cands = dvref.candidates([{"class": "vehicle", "box": b} for b in boxes], width, height, VEHICLE)
+
+    def clear(b):
+        return b[0] > BORDER and b[1] > BORDER and b[2] < width - BORDER and b[3] < height - BORDER
+
+    single = {k: [(e, tg) for e, tg in cands[k] if len(tg) == 1 and clear(tg[0])] for k in SINGLE}
+    kinds = [k for k in SINGLE if single[k]]
+    if not kinds:
+        return None
+    kind = rng.choice(kinds)
+    expr, targets = rng.choice(single[kind])
+    return kind, expr, targets[0]
+
+
 def load(split: str) -> list[dict]:
     rows = []
     for name in sequences(split):
