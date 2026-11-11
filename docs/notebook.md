@@ -366,3 +366,15 @@ decision: none rides on it (#39 closed).
 notes: what transfers from phase 1 is reading the thermal image, which the untrained model does not do (#38); the
 ground-level training gives nothing in daylight from above, and relation sentences get worse (27.6 vs 31.3). The
 aerial task needs its own training: the D2 LoRA is 22-28 points above S2 on single-target expressions in every group.
+
+## 2026-11-11 10:19  D2: test read and speed; D2 passes (#40)
+config: `runs/d2_final.sh` after the val pass: test (16,503 expressions on 8,774 images, night 4,790 on 2,651) read
+once for both final models (step 4,206 of each run), batch 32; then `speed.py` for both (batch 1, merged, bf16).
+result (F1_inst / Acc_inst / F1_img / Acc_img): RGB 68.55 / 52.72 / 67.66 / 53.03, RGB + thermal 82.00 / 69.88 / 77.26 /
+64.32; McNemar 792 / 2,655, p 8e-233. Acc_img RGB vs RGB + thermal: day 64.70 vs 68.83 (p 1e-18), lit night 60.67 vs
+67.16 (p 6e-33), night 29.35 vs 55.30 (209 / 1,452, p 6e-229; 95% bootstrap interval of the gain over night images
+24.4-27.6). Speed, median (p90) ms: RGB 772 (6,117), RGB + thermal 777 (5,957); decode ~44 ms per new token, 16 new
+tokens median; peak 8.6 / 8.7 GB.
+decision: D2 passes on test by the rule of 2026-10-24. D2's final model is `runs/d2_lora_rgbt/step-4206`.
+notes: test agrees with val within 3 points on every overall column of both models. The thermal image costs ~5 ms at
+batch 1 (640 x 512 images; decoding is 85% of the time). All reference numbers are collected in docs/results.md.
