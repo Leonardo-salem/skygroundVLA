@@ -91,7 +91,7 @@ def main():
         "--sensors", nargs="+", default=["rgb"], help="images per sample, in order; boxes refer to the first"
     )
     p.add_argument("--split", default="val")
-    p.add_argument("--limit", type=int, default=200, help="random subset of the split (seed 0)")
+    p.add_argument("--limit", type=int, default=200, help="random subset of the split (seed 0), all of it when smaller")
     p.add_argument("--max-pixels", type=int, default=prompts.MAX_PIXELS)
     p.add_argument("--scale", type=float, default=1.0, help="resize each image by this factor per side first")
     p.add_argument("--max-new-tokens", type=int, default=1024)
@@ -101,7 +101,8 @@ def main():
     if args.split == "test":
         p.error("speed is measured on val or dev; test is read only for accuracy, once")
 
-    samples = random.Random(0).sample(data.load(args.dataset, args.split), args.limit)
+    pool = data.load(args.dataset, args.split)
+    samples = random.Random(0).sample(pool, min(args.limit, len(pool)))
     model = inference.load_model(args.model, args.adapter)
     processor = inference.load_processor(args.model, args.max_pixels)
 
