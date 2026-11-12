@@ -15,10 +15,11 @@ import time
 
 import cv2
 import numpy as np
-from d4_flight import query, vehicle_boxes
+from d4_flight import vehicle_boxes
 from PIL import Image, ImageDraw, ImageFont
 
 from skyground_vla import inference
+from skyground_vla.data import m3ot
 from skyground_vla.metrics.selective import confidence
 from skyground_vla.metrics.tracking import lock
 from skyground_vla.sim import airsim as sim
@@ -123,7 +124,7 @@ def main():
         frames = sim.frames(client)
         blobs = vehicle_boxes(frames["tir"])
         if k % every == 0:
-            q = query(blobs, *frames["rgb"].size, rng)
+            q = m3ot.question(blobs, *frames["rgb"].size, rng)
             if q:
                 _, expr, target = q
                 paths = {}

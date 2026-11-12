@@ -54,3 +54,16 @@ level, so heat is whatever ID the client assigns by object name. Packaged worlds
 
 - AirSim (Shah et al., 2017): https://arxiv.org/abs/1705.05065
 - API reference: https://microsoft.github.io/AirSim/apis/ and image types https://microsoft.github.io/AirSim/image_apis/
+
+## Isaac Sim, Pegasus and PX4 (`scripts/d4b_*.py`, `serve.py`)
+
+Isaac Sim renders USD scenes with RTX and simulates physics with PhysX. Pegasus adds multirotors whose motors, IMU,
+GPS, barometer and magnetometer are simulated in Python at 250 Hz and exchanged with PX4 over MAVLink. PX4 is the
+autopilot of real drones, here built for software-in-the-loop and run in lockstep with the simulator, so a slower
+simulator only stretches wall time. Our script commands it like a ground station: arm, take off, then offboard
+velocity setpoints. Camera boxes of parked objects can be computed by projecting their 3D boxes with the frame's
+camera parameters, much cheaper than instance masks in a large scene.
+
+- Pegasus Simulator (Jacinto et al., 2023): https://arxiv.org/abs/2307.05263
+- PX4 offboard control: https://docs.px4.io/v1.14/en/flight_modes/offboard.html
+- Isaac Sim documentation: https://docs.isaacsim.omniverse.nvidia.com/

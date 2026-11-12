@@ -42,8 +42,13 @@ def load_processor(name: str, max_pixels: int = prompts.MAX_PIXELS, padding_side
 
 
 def load_images(sample: dict, sensors: tuple = ("rgb",)) -> list[Image.Image]:
-    """The sample's images for the given sensors, in that order (the first is the one boxes refer to)."""
-    return [Image.open(sample["sensors"][k]).convert("RGB") for k in sensors]
+    """The sample's images for the given sensors, in that order (the first is the one boxes refer to). A sensor's entry
+    is a file path, or an image already in memory (a simulator frame)."""
+    out = []
+    for k in sensors:
+        image = sample["sensors"][k]
+        out.append(image.convert("RGB") if isinstance(image, Image.Image) else Image.open(image).convert("RGB"))
+    return out
 
 
 def rescale(image: Image.Image, scale: float) -> Image.Image:

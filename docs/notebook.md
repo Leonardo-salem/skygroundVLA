@@ -515,3 +515,26 @@ notes: trained only on real M3OT video, the D3 model transfers to the simulated 
 artefacts: the synthetic thermal mask includes cars seen through gaps in tree crowns that RGB barely shows; D5's
 ground truth should come from object poses. Answering every simulated second in real time would need the model under
 about 0.9 s including capture; D5 answers asynchronously while the tracker follows.
+
+## 2026-11-12 00:37  D4b: Isaac Sim + PX4 over a car park, model in the loop (#101)
+config: Isaac Sim 5.1.0 (pip, `data/venv-isaac`), Pegasus 5.1.0, PX4 1.14.3 SITL (lockstep), headless on the L40;
+the owner accepted NVIDIA's licence. Scene: Pegasus's flat plane with Isaac's Rivermark car park referenced on top
+for its looks (physics stripped), 14 NVIDIA vehicle models parked by `scripts/d4b_scene.py` (seed 0, ground from
+ray casts). `runs/d4b_flight.sh`: PX4 arms and takes off to 49 m above the car park, then flies east at 4 m/s under
+offboard velocity setpoints; a downward camera (640 x 512, 90 degrees) renders 30 frames per simulated second; every
+2 simulated s the D3 RGB model (`runs/d3_lora_rgb/step-106`; Isaac has no thermal camera) answers a sentence written
+by `m3ot.question` from the cars' boxes, through `skyground_vla.serve` on localhost (Isaac pins its own torch), while
+the simulator waits. Boxes come from each car's 3D box projected with the frame's camera parameters (within a few
+pixels of the instance masks; masks cost 0.5 s per frame in this scene).
+result: the flight works end to end: 30 simulated s, 901 frames, 14 questions, video recorded. Speed, simulated s
+per wall s: empty world, flying, no rendering 1.09; with the city 0.82 without rendering (0.75 before its physics
+was stripped) and 0.33 rendering 30 fps (0.28 with the model's answers, 0.76 s each). Right lock 5 / 14 (36%,
+exploratory; AirSim 83%).
+decision: the real-time requirement fails in the city after three changes (render less often, strip collisions,
+strip all physics); per the stop rule the owner decides: accept below real time for Isaac (PX4 is in lockstep, so
+only wall time stretches), or keep real time as a D4b gate with a lighter scene.
+notes: the realistic scene has vehicle-like props (white dumpster enclosures, bike racks) that the model picks, and
+the vehicle models look unlike M3OT's or AirSim's from above; Isaac can generate exactly labelled training frames of
+this kind for D5. PX4 accepts offboard only after a steady setpoint stream: the script streams for 2 simulated s and
+waits for the heartbeat to report offboard. An orphaned PX4 from a crashed run held the MAVLink ports once; the run
+script kills leftovers first.

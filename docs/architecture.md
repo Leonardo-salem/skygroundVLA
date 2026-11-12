@@ -30,7 +30,10 @@ that grow it are in [roadmap.md](roadmap.md).
 - `sim/`: one client module per simulator. `sim/airsim.py` (D4a) connects to a world started headless by
   `scripts/airsim.sh`, flies the drone and returns its camera views (RGB, synthetic thermal, segmentation) as images
   of the same simulation step, plus its pose. Frames from a simulator go to the same `inference` functions as dataset
-  images.
+  images. D4b's Isaac Sim + PX4 flight (`scripts/d4b_flight.py`) runs in its own environment (Isaac Sim pins its
+  own torch), so it does not import the model: it asks `serve.py` over localhost.
+- `serve.py`: the grounding model behind a local HTTP endpoint (a sentence and images in, boxes and confidence out),
+  for simulators and later the deployment side.
 
 Planned for the simulator stages (D4-D8), added when their first module arrives:
 `control/` (tracker, follow controller), `agents/` (the VLA policy), `scenarios/` (task suites), `localization/`

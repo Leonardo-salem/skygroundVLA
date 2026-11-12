@@ -1,4 +1,5 @@
 import os
+import random
 
 import pytest
 
@@ -71,3 +72,12 @@ def test_splits():
                 assert r["track"] in cache[r["sequence"]][r["frame"] + m3ot.FOLLOW]
     assert m3ot.sequences("val") == ["1-08", "2-08"] and m3ot.sequences("test") == ["1-03", "2-03"]
     assert counts["train"] > counts["val"] > 0 and counts["test"] > 0
+
+
+def test_question_is_single_target_and_clear_of_the_border():
+    boxes = [[100, 100, 120, 130], [300, 200, 320, 230], [500, 400, 520, 430], [0, 250, 15, 270]]
+    for seed in range(20):
+        kind, expr, target = m3ot.question(boxes, 640, 512, random.Random(seed))
+        assert kind in m3ot.SINGLE and "vehicle" in expr
+        assert target in boxes and target[0] > m3ot.BORDER
+    assert m3ot.question([], 640, 512, random.Random(0)) is None
