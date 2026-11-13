@@ -18,6 +18,9 @@ dependencies = { file = ["requirements.txt"] }
 [tool.setuptools.packages.find]
 include = ["skyground_vla*"]
 
+[tool.setuptools.package-data]
+"skyground_vla.scenarios" = ["*.json", "*.jsonl", "textures/*.png"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
