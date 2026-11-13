@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # D4a pass test (#100): scripted flight over AirSimNH, headless, with the D3 model in the loop, recorded. The D3 model
-# with RGB + synthetic thermal, then RGB only on its own flight (same route and seed; the cars drive, so the sentences
-# differ between the two).
+# with RGB + synthetic thermal, then RGB only on its own flight (same route and seed; frames are captured at slightly
+# different moments, so the sentences differ between the two).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
