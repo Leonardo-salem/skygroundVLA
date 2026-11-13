@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Start an AirSim 1.8.1 world headless on the GPU (Vulkan, no display) and wait for its API on port 41451 (#97).
+# Start an AirSim 1.8.1 world on the GPU and wait for its API on port 41451 (#97). Headless by default (Vulkan, no
+# display); with "window" as the second argument it opens a window that follows the drone, for a machine with a
+# screen.
 #   scripts/airsim.sh AirSimNH          # or Blocks; stop it with: pkill -f 'Binaries/Linux/[A]irSimNH'
+#   scripts/airsim.sh AirSimNH window
 # Settings come from scripts/airsim_settings.json (cameras at 640 x 512, the size of the D2 / D3 data), and Unreal's
 # user folder stays on the data volume. Log: data/sim/<world>.log.
 set -euo pipefail
@@ -13,7 +16,15 @@ case $world in
 esac
 chmod +x "$launcher"
 mkdir -p data/sim/userdir
-nohup "$launcher" -RenderOffScreen -nosound -userdir="$PWD/data/sim/userdir" -settings="$PWD/scripts/airsim_settings.json" \
+settings=$PWD/scripts/airsim_settings.json
+display=(-RenderOffScreen)
+if [ "${2:-}" = window ]; then
+    # the same settings with a camera that follows the drone instead of no main view
+    sed 's/"ViewMode": "NoDisplay"/"ViewMode": "FlyWithMe"/' "$settings" > data/sim/airsim_settings_window.json
+    settings=$PWD/data/sim/airsim_settings_window.json
+    display=(-windowed -ResX=1280 -ResY=720)
+fi
+nohup "$launcher" "${display[@]}" -nosound -userdir="$PWD/data/sim/userdir" -settings="$settings" \
     > "data/sim/$world.log" 2>&1 &
 for _ in $(seq 60); do
     if ss -ltn | grep -q ':41451 '; then echo "$world ready on port 41451"; exit 0; fi
