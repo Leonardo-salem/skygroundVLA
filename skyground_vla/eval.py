@@ -14,7 +14,7 @@ def main():
     p = argparse.ArgumentParser(description="Score a model on one split of a dataset.")
     p.add_argument("--model", default="Qwen/Qwen3.5-4B")
     p.add_argument("--adapter", help="LoRA adapter directory saved by train.py")
-    p.add_argument("--dataset", choices=["refdrone", "dvref", "m3ot"], default="refdrone")
+    p.add_argument("--dataset", choices=["refdrone", "dvref", "m3ot", "d5probe"], default="refdrone")
     p.add_argument(
         "--sensors", nargs="+", default=["rgb"], help="images per sample, in order; boxes refer to the first"
     )

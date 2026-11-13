@@ -75,3 +75,10 @@ def test_val_and_test_parked_targets_differ():
     names = {s: {e["target"].get("name") for e in nh.episodes(inv, s)} - {None} for s in ("val", "test")}
     assert not names["val"] & names["test"]
     assert all(math.isfinite(e["target"]["z"]) for e in nh.episodes(inv, "test"))
+
+
+def test_image_expression():
+    target = [100, 50, 120, 70]
+    assert nh.image_expression("red", target, [], 10) == "the red car"
+    assert nh.image_expression("red", target, [[100, 200, 120, 220]], 10) == "the topmost red car"
+    assert nh.image_expression("red", target, [[105, 52, 125, 72]], 10) is None
