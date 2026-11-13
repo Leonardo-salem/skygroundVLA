@@ -507,7 +507,7 @@ DVRef's generator writes from the cars' boxes (found in the synthetic thermal fr
 thermal and RGB only, each on its own flight.
 result: phase 1 at 24.1 / 22.3 pairs per s and 1.000 sim s per wall s; flight 0.999 without the pauses, 0.45 / 0.49
 with them; model 1.12 / 0.96 s per answer in the loop (median); right lock 80.0 / 83.3% of 60 (exploratory, not
-paired: the cars drive, so the sentences differ). 9.3 cars in view per question, 142 m flown at 60.0-60.3 m.
+paired: frames are captured at slightly different moments, so the sentences differ; the cars are parked). 9.3 cars in view per question, 142 m flown at 60.0-60.3 m.
 decision: D4a passes by the rule fixed in #100 (real time headless, frames reach the model, recorded). Next: D4b,
 Isaac Sim + Pegasus + PX4 (#101), which needs the owner's acceptance of NVIDIA's licence.
 notes: trained only on real M3OT video, the D3 model transfers to the simulated suburb without simulator training
@@ -549,3 +549,12 @@ notes: both simulators can open a window on a machine with a screen (`scripts/ai
 `scripts/d4b_flight.py --window`); docs/workstation.md has the steps for the owner's workstation (RTX A4000, 16 GB),
 where Isaac Sim and the model do not fit together, so the VM answers through an SSH-forwarded `skyground_vla.serve`.
 Next: D5.
+
+## 2026-11-13 10:08  Correction: AirSimNH's cars are parked (#100)
+config: checking AirSimNH for D5's track tasks: the poses of its 78 cars (`simGetObjectPose`) did not change over
+10 s.
+result: every car is parked. The 2026-11-11 20:55 entry, #100 and the guide said the cars drive and gave that as the
+reason the two D4a flights got different sentences; the reason is that each frame is captured at a slightly
+different moment and drone position, so the car boxes and the generator's choices differ.
+decision: corrected in the D4a entry, data.md, #100 and the guide. D5's moving targets will be cars moved by the
+scenario script along the streets.
