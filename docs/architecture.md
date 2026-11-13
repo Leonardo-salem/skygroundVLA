@@ -42,6 +42,8 @@ separate ones: GPS-denied conditions (GPS off or degraded, link lost, compass di
 the D5 / D6 tasks in `scenarios/`; a scanning drone builds the map in `mapping/`, labelled by the grounding model, and
 later drones localize against it (`localization/`) and plan and search with it (`control/`, `agents/`).
 
+Running and watching on a machine with a screen: [workstation.md](workstation.md).
+
 ## Recipes
 
 Add a dataset:

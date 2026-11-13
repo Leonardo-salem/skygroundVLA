@@ -538,3 +538,14 @@ the vehicle models look unlike M3OT's or AirSim's from above; Isaac can generate
 this kind for D5. PX4 accepts offboard only after a steady setpoint stream: the script streams for 2 simulated s and
 waits for the heartbeat to report offboard. An orphaned PX4 from a crashed run held the MAVLink ports once; the run
 script kills leftovers first.
+
+## 2026-11-13 10:13  D4 closed: Isaac Sim may run below real time (#101)
+config: the owner chose option 1 of #101 for D4b's real-time requirement.
+decision: Isaac Sim may run below real time: PX4 runs in lockstep, so only wall time stretches. AirSim stays the
+real-time simulator and the one comparable with DroneCATS; Isaac Sim + PX4 is for realism and product demos. D4b's
+pass: the PX4 flight runs headless, frames reach the model in the loop, the flight is recorded, and its speed is
+reported (0.33x with a 30 fps camera in the city scene, 1.09x in the empty world). D4 passes; tag `d4-simulators`.
+notes: both simulators can open a window on a machine with a screen (`scripts/airsim.sh <world> window`,
+`scripts/d4b_flight.py --window`); docs/workstation.md has the steps for the owner's workstation (RTX A4000, 16 GB),
+where Isaac Sim and the model do not fit together, so the VM answers through an SSH-forwarded `skyground_vla.serve`.
+Next: D5.
