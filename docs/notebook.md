@@ -539,7 +539,7 @@ this kind for D5. PX4 accepts offboard only after a steady setpoint stream: the 
 waits for the heartbeat to report offboard. An orphaned PX4 from a crashed run held the MAVLink ports once; the run
 script kills leftovers first.
 
-## 2026-11-13 10:13  D4 closed: Isaac Sim may run below real time (#101)
+## 2026-11-13 10:06  D4 closed: Isaac Sim may run below real time (#101)
 config: the owner chose option 1 of #101 for D4b's real-time requirement.
 decision: Isaac Sim may run below real time: PX4 runs in lockstep, so only wall time stretches. AirSim stays the
 real-time simulator and the one comparable with DroneCATS; Isaac Sim + PX4 is for realism and product demos. D4b's
