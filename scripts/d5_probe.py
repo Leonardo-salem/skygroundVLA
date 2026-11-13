@@ -1,14 +1,17 @@
 """D5's grounding probe set (#110): frames from AirSimNH with one sentence each, in the repository's sample schema
 (skyground_vla/data/d5probe.py loads them), to choose the grounding model the agent uses.
 
-Each frame: the drone at a random point of the split's area, 20-60 m up, facing north; up to two cars spawned by
+Each frame: the camera at a random point of the split's area, 20-60 m up, level, facing north; up to two cars spawned by
 nearby streets and painted (yellow, green, orange). The sentence names either a painted car ("the yellow car") or a
 parked car with a clear-cut colour ("the red car", or its extreme in the frame when another car in view could carry
 the same colour word). Every candidate object's visible box comes from its own segmentation mask, one object at a
 time, so occlusion counts. Odd frames are simulated low light (scenarios.airsim_nh.low_light); the synthetic thermal
 frame is saved for every frame.
 
-    scripts/airsim.sh AirSimNH && PYTHONPATH=. .venv/bin/python scripts/d5_probe.py --split val --n 200
+The world runs without a drone (ComputerVision mode): a hovering drone that is teleported flies back towards its old
+set point, tilting by up to 25 degrees, so its frames and masks disagree; the bare camera sits exactly where it is put.
+
+    scripts/airsim.sh AirSimNH cv && PYTHONPATH=. .venv/bin/python scripts/d5_probe.py --split val --n 200
 """
 
 import argparse
@@ -54,10 +57,13 @@ def main():
     inventory = nh.load_inventory()
     cars = inventory["cars"]
     rng = random.Random(f"probe-{args.split}-{args.seed}")
-    client = sim.connect()
+    client = sim.connect(fly=False)
+    for name in client.simListSceneObjects():
+        if name.startswith(nh.TARGET):
+            client.simDestroyObject(name)
+    sim.set_heat(client)
     (x0, x1), (y0, y1) = AREA[args.split]
     rows = []
-    flying = False
     spawned = 0  # Unreal frees a destroyed actor's name only later: every spawn gets a new one
     while len(rows) < args.n:
         i = len(rows)
@@ -79,17 +85,10 @@ def main():
                         {"name": f"{nh.TARGET}_{colour}", "x": px, "y": py, "colour": colour, "runs": s["runs"]}
                     )
                     break
-        if not flying:
-            episode = {"id": f"probe-{i}", "start": [cx, cy], "height": h, "target": {"kind": "parked", "z": ground}}
-            nh.setup(client, episode)
-            flying = True
         for name in client.simListSceneObjects():
             if name.startswith(nh.TARGET):
                 client.simDestroyObject(name)
-        # already flying: a teleport is enough between frames
         client.simSetVehiclePose(airsim.Pose(airsim.Vector3r(cx, cy, ground - h), airsim.to_quaternion(0, 0, 0)), True)
-        client.moveToPositionAsync(cx, cy, ground - h, 2).join()
-        client.hoverAsync().join()
         for c in painted:
             heading = 90.0 if c["runs"] == "east-west" else 0.0
             pose = airsim.Pose(
