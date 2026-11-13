@@ -32,13 +32,16 @@ p.add_argument("--fps", type=float, default=30.0, help="camera frames per simula
 p.add_argument("--ask", type=float, default=2.0, help="simulated seconds between questions")
 p.add_argument("--server", default="http://127.0.0.1:8765/answer")
 p.add_argument("--seed", type=int, default=0)
+p.add_argument("--window", action="store_true", help="open Isaac Sim's window (a machine with a screen)")
 p.add_argument("--check", action="store_true", help="also compare projected boxes with instance masks (slow)")
 p.add_argument("--out", required=True)
 args = p.parse_args()
 
 from isaacsim import SimulationApp  # noqa: E402
 
-app = SimulationApp({"headless": True, "width": 640, "height": 512})
+app = SimulationApp(
+    {"headless": not args.window, "width": 1280 if args.window else 640, "height": 720 if args.window else 512}
+)
 
 import numpy as np  # noqa: E402
 import omni.replicator.core as rep  # noqa: E402
