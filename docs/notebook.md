@@ -558,3 +558,24 @@ reason the two D4a flights got different sentences; the reason is that each fram
 different moment and drone position, so the car boxes and the generator's choices differ.
 decision: corrected in the D4a entry, data.md, #100 and the guide. D5's moving targets will be cars moved by the
 scenario script along the streets.
+
+## 2026-11-13 11:35  D5 scenario suite in AirSimNH (#109)
+config: DroneCATS's tasks are unreleased, so D5 uses the plan's fallback on our own episodes in AirSimNH (real
+time). Inventory (`scripts/d5_inventory.py`): the drone placed 30 m above each car, only that car carrying a
+segmentation ID; its colour from the RGB pixels under it (`scenarios/colours.py`: the median hue of strongly coloured
+pixels when a quarter of them are, so a red car with a white roof is red; else black / grey / white by brightness).
+Clear-cut colours only for targets (red 15, dark blue 12, white 12; 23 in-between, mostly silver with a blue tint;
+8 hidden under trees). Moving and unique targets: the world's own car model (`Car_01`) spawned and painted yellow,
+green or orange (no parked car has those colours), moved by script along the 7 streets.
+result: 100 episodes frozen (`skyground_vla/scenarios/airsim_nh_{val,test}.jsonl`): val 20 (5 per task) west of
+y = -64 m, test 80 (20 per task, 10 day + 10 simulated low light) east of it. Instructions: "Fly to the red car and
+stop right above it." / "Follow the orange car ..."; parked targets get an extreme ("the topmost white car") when
+another car in view could carry the same colour word. Chosen from candidates in seed order by a check in the
+simulator (drone holds its start; target seen from the start for approach and track, not seen for search; a driving
+target moves as planned): 2 candidates rejected (target hidden from the start view).
+decision: success = within 5 m of the target's centre, "finished" declared, under 120 simulated s, no collision.
+AirSimNH ignores AirSim's time of day (brightness unchanged in a test), so night is simulated low light: the RGB
+frame darkened (gamma 1.5, x 0.22) with sensor noise, labelled as such; the synthetic thermal view is unaffected.
+notes: AirSim ignores a teleport of a landed drone; the setup takes off first, teleports, and checks the position a
+second later (retrying). Spawned objects survive a reset and are removed at each setup. With the drone facing north,
+image up is north and image right is east (10.8 px per metre at 30 m).

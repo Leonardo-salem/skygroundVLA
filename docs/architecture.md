@@ -32,6 +32,12 @@ that grow it are in [roadmap.md](roadmap.md).
   of the same simulation step, plus its pose. Frames from a simulator go to the same `inference` functions as dataset
   images. D4b's Isaac Sim + PX4 flight (`scripts/d4b_flight.py`) runs in its own environment (Isaac Sim pins its
   own torch), so it does not import the model: it asks `serve.py` over localhost.
+- `scenarios/`: task suites the simulated agents are scored on. `scenarios/airsim_nh.py` (D5) holds the four
+  DroneCATS-style tasks in AirSimNH (approach, search, track, search + track), the success rule, the episode setup
+  in the simulator (spawned and painted targets, driving targets, simulated low light), and the frozen val and test
+  episodes (`airsim_nh_{val,test}.jsonl`, chosen by `scripts/d5_episodes.py`) built from an inventory of the world's
+  parked cars (`airsim_nh_cars.json`, from `scripts/d5_inventory.py`). `scenarios/colours.py` names an object's
+  colour from its pixels.
 - `serve.py`: the grounding model behind a local HTTP endpoint (a sentence and images in, boxes and confidence out),
   for simulators and later the deployment side.
 
