@@ -55,6 +55,7 @@ def main():
     p.add_argument("--autonomous", action="store_true", help="act on every answer, never ask the operator")
     p.add_argument("--final", action="store_true", help="required for test")
     p.add_argument("--out", required=True)
+    p.add_argument("--trace", action="store_true", help="modular agent: save every control step (pose, box, frame)")
     args = p.parse_args()
     if args.split == "test" and not args.final:
         p.error("test is flown once for the final agent; pass --final")
@@ -103,6 +104,26 @@ def main():
 
             stamp = client.simGetCollisionInfo().time_stamp
             events = []
+            trace = None
+            if args.trace:
+                folder = os.path.join(args.out, "trace", f"{e['id']}_{flight}")
+                os.makedirs(folder, exist_ok=True)
+                steps = open(os.path.join(folder, "steps.jsonl"), "w")
+                count = [0]
+
+                def trace(t, f, box, folder=folder, steps=steps, count=count):
+                    pose = client.simGetVehiclePose()
+                    p, q = pose.position, pose.orientation
+                    k = count[0]
+                    count[0] += 1
+                    f["rgb"].save(os.path.join(folder, f"{k:05d}.jpg"), quality=90)
+                    row = {
+                        "t": round(t, 3),
+                        "xyz": [p.x_val, p.y_val, p.z_val],
+                        "q": [q.w_val, q.x_val, q.y_val, q.z_val],
+                    }
+                    steps.write(json.dumps({**row, "box": box, "frame": f"{k:05d}.jpg"}) + "\n")
+
             if args.agent == "modular":
                 rec = modular.fly(
                     client,
@@ -114,6 +135,7 @@ def main():
                     frames,
                     nh.TIME_LIMIT_S,
                     events.append,
+                    trace,
                 )
             else:
                 rec = direct.fly(client, e, model, processor, frames, nh.TIME_LIMIT_S, events.append)

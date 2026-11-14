@@ -247,7 +247,10 @@ def setup(client, episode: dict) -> None:
         p = client.getMultirotorState().kinematics_estimated.position
         if math.dist((p.x_val, p.y_val, p.z_val), (x, y, z)) < 2.0:
             return
-    raise RuntimeError(f"drone did not reach the start of {episode['id']}")
+    raise RuntimeError(
+        f"drone did not reach the start of {episode['id']}: at {p.x_val:.1f} {p.y_val:.1f} {p.z_val:.1f}, "
+        f"not {x:.1f} {y:.1f} {z:.1f}"
+    )
 
 
 def move_target(client, episode: dict, seconds: float) -> None:
