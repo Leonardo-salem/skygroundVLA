@@ -7,7 +7,7 @@ import os
 
 from skyground_vla.data import ROOT
 
-SPLITS = ("val",)
+SPLITS = ("val", "val_empty")  # val_empty: frames without the target, the sentence naming an absent colour
 
 
 def load(split: str) -> list[dict]:

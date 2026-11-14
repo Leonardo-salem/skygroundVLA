@@ -608,3 +608,20 @@ variant costs one training run; both compared on the same episodes (success, smo
 VLAs output words (DroneCATS), velocities (RaceVLA, CognitiveDrone, AutoFly, Exp2VLA) or future poses / waypoints
 (UAV-Flow's Pi-0-UAV; NVIDIA's Alpamayo 2 Edge for cars, a 6.4 s trajectory from a diffusion action expert);
 waypoint chunks stay in the plan after single steps work.
+
+## 2026-11-14 14:18  D5 grounding probe without the target: D3 replaces the base model (#110)
+config: a val smoke flight (`val-track-00`) finished on a red car after the orange target drove under a tree: the
+base model, asked with the target hidden, answered the red car at 0.858, above its threshold. The probe had only
+frames with the target, while in flight most questions come with it out of view. Added before running: 100 val-area
+frames whose sentence names a paint colour no car in view carries (`scripts/d5_probe.py --empty`, split
+`val_empty`), right = "none". Second rule, set before D1 and D3 were run on them: over all 300 frames, the model with
+the most right answers replaces the base model only if McNemar against it gives p < 0.05; the threshold is chosen
+for the model kept over the 300 frames.
+result: "none" without the target: D3 76.0, D1 64.0, base 1.0 (the base model names some car 99 times in 100).
+Right over all 300: D3 81.0, D1 76.0, base 57.0; D3 vs base 81 / 9, p 1.3e-15. D3's threshold (mean confidence,
+95% right): 0.6823, answering alone 41.0% (base model: 0.8478, 7.33%).
+decision: D3 (M3OT LoRA, RGB + synthetic thermal, plain answers) is D5's grounding model, threshold 0.6823.
+notes: the first decision, on target frames only, missed the case that dominates a search; D3's own threshold had
+counted no-target queries and so should this one have from the start. Both LoRAs learned "none" from their training
+data (M3OT no-target queries, RefDrone's no-target expressions); the base model never did. The frames' ids were
+written wrong by a shadowed variable (`name`) and rewritten from the frame numbers before scoring.

@@ -15,3 +15,11 @@ def test_probe_samples_follow_the_schema():
         x1, y1, x2, y2 = r["targets"][0]
         assert 0 <= x1 < x2 <= 640 and 0 <= y1 < y2 <= 512
     assert {r["light"] for r in rows} == {"day", "low"}
+
+
+@pytest.mark.data
+def test_frames_without_the_target_have_no_box():
+    rows = d5probe.load("val_empty")
+    assert len(rows) == 100
+    assert all(r["targets"] == [] and r["kind"] == "none" for r in rows)
+    assert {r["expr"].split()[1] for r in rows} <= {"yellow", "green", "orange"}
