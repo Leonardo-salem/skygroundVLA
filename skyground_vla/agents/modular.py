@@ -53,6 +53,17 @@ def _ground_point(box, width, height, altitude, attitude, position) -> tuple[flo
     )
 
 
+def _heading_velocity(state) -> tuple[float, float, float]:
+    """The drone's velocity (forward, right, down) in its heading frame."""
+    v, q = state.linear_velocity, state.orientation
+    yaw = math.atan2(2 * (q.w_val * q.z_val + q.x_val * q.y_val), 1 - 2 * (q.y_val**2 + q.z_val**2))
+    return (
+        v.x_val * math.cos(yaw) + v.y_val * math.sin(yaw),
+        -v.x_val * math.sin(yaw) + v.y_val * math.cos(yaw),
+        v.z_val,
+    )
+
+
 def fly(
     client,
     episode: dict,
@@ -120,8 +131,9 @@ def fly(
                     trk = tracker.start(f["rgb"], box)
                     rec["locks"] += 1
                     rec["first_lock_s"] = rec["first_lock_s"] if rec["first_lock_s"] is not None else round(t, 2)
-                    history, velocity = [], (0.0, 0.0, 0.0)
-                    client.hoverAsync()
+                    # no braking to a hover: a hard stop tilts the drone and the picture jumps off the tracker; the
+                    # follow commands start from the current velocity and change gently
+                    history, velocity = [], _heading_velocity(state)
                 if log:
                     log(
                         {
