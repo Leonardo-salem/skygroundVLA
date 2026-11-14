@@ -625,3 +625,18 @@ notes: the first decision, on target frames only, missed the case that dominates
 counted no-target queries and so should this one have from the start. Both LoRAs learned "none" from their training
 data (M3OT no-target queries, RefDrone's no-target expressions); the base model never did. The frames' ids were
 written wrong by a shadowed variable (`name`) and rewritten from the frame numbers before scoring.
+
+## 2026-11-14 17:31  D5 suite regenerated: targets clearly visible from the start and from above (#119)
+config: val flights showed spawned targets ending at a tree's edge: seen from the side (the old check counted any
+pixel as seen) but covered by the canopy from straight above, so the drone could find them and never finish over
+them. `scripts/d5_episodes.py` now keeps a candidate only when the target shows at least 60% of a whole car's pixels
+from the start (approach, track) or none at all (search), and at least 60% from 30 m straight over its final
+position (a driving target's stop), as the inventory requires of parked cars. Candidates in the same seed order,
+six times the number needed (the larger pool changes the candidates after the approach task). The setup now flies
+to the start when a teleport does not hold (retrying with another take-off had climbed 6 m above the start).
+result: 20 val and 80 test episodes kept (3 val episodes unchanged); 26 candidates rejected: 11 partly hidden at the
+start, 10 hidden from above, 5 whose overhead check flight did not settle within 2 m. Contact sheet
+`data/sim/d5_starts_119.png`.
+decision: these are D5's episodes; the val rounds before them used the old set. Test has not been flown.
+notes: the rejection by an unsettled check flight is conservative (it may drop a few valid far targets); it is the
+same rule for every agent.
