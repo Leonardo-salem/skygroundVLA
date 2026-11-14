@@ -38,12 +38,21 @@ that grow it are in [roadmap.md](roadmap.md).
   episodes (`airsim_nh_{val,test}.jsonl`, chosen by `scripts/d5_episodes.py`) built from an inventory of the world's
   parked cars (`airsim_nh_cars.json`, from `scripts/d5_inventory.py`). `scenarios/colours.py` names an object's
   colour from its pixels.
+- `control/`: what turns a box into flight (D5). `control/tracker.py` holds the target between model answers (OpenCV
+  CSRT; a box cut by the frame's edge counts as lost), `control/follow.py` turns the tracked box into velocity
+  commands through the drone's attitude and height (it undoes the tilt of the body-fixed camera, ramps the commands,
+  descends when centred, declares finished low and centred), `control/search.py` the search spiral.
+- `agents/`: who decides what the drone does. `agents/modular.py` (D5) asks the grounding model, acts alone above
+  the confidence threshold or asks the operator, then tracks, follows and finishes; `agents/direct.py` is the
+  untuned baseline where the model names one action per step, the action set D6 will learn. `scripts/d5_fly.py`
+  flies either on the suite's episodes and scores them; `--trace` keeps every control step for diagnosis and for
+  `scripts/d5_movie.py`, which replays a flight as a 30 fps video.
 - `serve.py`: the grounding model behind a local HTTP endpoint (a sentence and images in, boxes and confidence out),
   for simulators and later the deployment side.
 
-Planned for the simulator stages (D4-D8), added when their first module arrives:
-`control/` (tracker, follow controller), `agents/` (the VLA policy), `scenarios/` (task suites), `localization/`
-(position without GPS, D7), `mapping/` (the shared 3D semantic map, D8). Both are parts of the same system, not
+Planned for the later stages, added when their first module arrives: the VLA policy in `agents/` (D6),
+`localization/` (position without GPS, D7), `mapping/` (the shared 3D semantic map, D8). Both are parts of the same
+system, not
 separate ones: GPS-denied conditions (GPS off or degraded, link lost, compass disturbed, smoke, night) are variants of
 the D5 / D6 tasks in `scenarios/`; a scanning drone builds the map in `mapping/`, labelled by the grounding model, and
 later drones localize against it (`localization/`) and plan and search with it (`control/`, `agents/`).

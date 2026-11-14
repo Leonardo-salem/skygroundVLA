@@ -67,3 +67,17 @@ camera parameters, much cheaper than instance masks in a large scene.
 - Pegasus Simulator (Jacinto et al., 2023): https://arxiv.org/abs/2307.05263
 - PX4 offboard control: https://docs.px4.io/v1.14/en/flight_modes/offboard.html
 - Isaac Sim documentation: https://docs.isaacsim.omniverse.nvidia.com/
+
+## Following a target from the air (`control/follow.py`, `control/tracker.py`, `agents/modular.py`)
+
+Image-based visual servoing: the error is where the target sits in the picture, and the controller moves the camera
+to null it. A downward camera fixed to a multirotor's body tilts whenever the drone accelerates (a multirotor tilts to
+push sideways), so the picture shifts with the attitude, not only the position; the pixel is therefore turned into a
+ray, rotated by the drone's attitude and cut with the ground before aiming, and commands change slowly enough to
+keep the tilt small. Between model answers a short-term tracker (CSRT: a correlation filter that learns which
+channels and which part of the box to trust) holds the box; it cannot know it has drifted, so the model is asked
+again on the way down. The suite's tasks and success rule follow DroneCATS.
+
+- CSRT (Lukezic et al., CVPR 2017): https://arxiv.org/abs/1611.08461
+- DroneCATS (NAVER Cloud, 2026): https://arxiv.org/abs/2609.01404
+
