@@ -121,7 +121,7 @@ def fly(
                 rec["operator_asks"] += asked
                 w, h = f["rgb"].size
                 here = (state.position.x_val, state.position.y_val)
-                if lock and not tracker.inside(answer["pred"][0], w, h, EDGE):
+                if lock and tracker.at_edge(answer["pred"][0], w, h, EDGE):
                     lock = False
                     hold = _ground_point(answer["pred"][0], w, h, altitude, attitude, state.position)
                     if log:
@@ -177,7 +177,7 @@ def fly(
                     pred = answer.get("pred") or []
                     cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
                     same = len(pred) == 1 and pred[0][0] <= cx <= pred[0][2] and pred[0][1] <= cy <= pred[0][3]
-                    if same and tracker.inside(pred[0], w, h, EDGE):
+                    if same and not tracker.at_edge(pred[0], w, h, EDGE):
                         box = pred[0]
                         trk = tracker.start(f["rgb"], box)
                     if log:
