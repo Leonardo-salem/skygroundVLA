@@ -6,7 +6,9 @@ nearby streets and painted (yellow, green, orange). The sentence names either a 
 parked car with a clear-cut colour ("the red car", or its extreme in the frame when another car in view could carry
 the same colour word). Every candidate object's visible box comes from its own segmentation mask, one object at a
 time, so occlusion counts. Odd frames are simulated low light (scenarios.airsim_nh.low_light); the synthetic thermal
-frame is saved for every frame.
+frame is saved for every frame. A car showing less than VISIBLE of a whole car's pixels (mostly under leaves or a
+roof: the ID view draws the bits seen between leaves, whose box spans the whole car) is never the target, but still
+counts as a rival when the sentence must single the target out.
 
 The world runs without a drone (ComputerVision mode): a hovering drone that is teleported flies back towards its old
 set point, tilting by up to 25 degrees, so its frames and masks disagree; the bare camera sits exactly where it is put.
@@ -31,11 +33,14 @@ from skyground_vla.sim import airsim as sim
 
 MARK = 255
 MIN_PIXELS = 30
+VISIBLE = 0.6  # as in scripts/d5_inventory.py: share of a whole car's pixels below which a car counts as hidden
+INVENTORY_ABOVE = 30.0  # m: the inventory counted each car's pixels from this height
 AREA = {"val": ((-120.0, 120.0), (-125.0, -70.0))}  # x (north) and y (east) ranges; train / test areas stay unused
 
 
 def mask_box(client, name):
-    """The object's visible box in the downward camera (pixels), from its own segmentation ID; None if unseen."""
+    """The object's visible box in the downward camera (pixels) and its pixel count, from its own segmentation ID;
+    None if unseen."""
     client.simSetSegmentationObjectID(".*", 0, True)
     client.simSetSegmentationObjectID(name, MARK, False)
     time.sleep(0.15)
@@ -43,7 +48,7 @@ def mask_box(client, name):
     ys, xs = np.nonzero(ids == MARK)
     if len(xs) < MIN_PIXELS:
         return None
-    return [float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1)]
+    return [float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1)], len(xs)
 
 
 def main():
@@ -56,6 +61,7 @@ def main():
     os.makedirs(os.path.join(out, "frames"), exist_ok=True)
     inventory = nh.load_inventory()
     cars = inventory["cars"]
+    whole = float(np.median([c["pixels"] for c in cars]))  # a typical unhidden car, INVENTORY_ABOVE over it
     rng = random.Random(f"probe-{args.split}-{args.seed}")
     client = sim.connect(fly=False)
     for name in client.simListSceneObjects():
@@ -103,20 +109,29 @@ def main():
         near = [c for c in cars if abs(c["x"] - cx) <= half[0] + 5 and abs(c["y"] - cy) <= half[1] + 5]
         seen = []
         for c in near:
-            box = mask_box(client, c["name"])
-            if box:
+            found = mask_box(client, c["name"])
+            if found:
                 seen.append(
                     {
-                        "box": box,
+                        "box": found[0],
+                        "hidden": found[1] < VISIBLE * whole * (INVENTORY_ABOVE / (h + c["z"] - ground)) ** 2,
                         "names": nh.names(c),
                         "colour": colours.clear(c) if c.get("strong") is not None else None,
                         "kind": "parked",
                     }
                 )
         for c in painted:
-            box = mask_box(client, c["name"])
-            if box:
-                seen.append({"box": box, "names": {c["colour"]}, "colour": c["colour"], "kind": "painted"})
+            found = mask_box(client, c["name"])
+            if found:
+                seen.append(
+                    {
+                        "box": found[0],
+                        "hidden": found[1] < VISIBLE * whole * (INVENTORY_ABOVE / h) ** 2,
+                        "names": {c["colour"]},
+                        "colour": c["colour"],
+                        "kind": "painted",
+                    }
+                )
         sim.set_heat(client)
         for c in painted:
             client.simSetSegmentationObjectID(c["name"], nh.HEAT, False)
@@ -128,8 +143,9 @@ def main():
             o
             for o in seen
             if o["colour"]
+            and not o["hidden"]
             and (o["kind"] == "painted")
-            == (rng.random() < 0.5 or not any(s["kind"] == "parked" and s["colour"] for s in seen))
+            == (rng.random() < 0.5 or not any(s["kind"] == "parked" and s["colour"] and not s["hidden"] for s in seen))
         ]
         rng.shuffle(options)
         chosen = None
@@ -159,6 +175,7 @@ def main():
                 "kind": o["kind"],
                 "light": light,
                 "height": round(h, 1),
+                "camera": [round(cx, 2), round(cy, 2), round(ground - h, 2)],
                 "cars_in_view": len(seen),
                 "sensors": {k: os.path.relpath(v, ROOT) for k, v in paths.items()},
             }
