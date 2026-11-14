@@ -626,7 +626,7 @@ counted no-target queries and so should this one have from the start. Both LoRAs
 data (M3OT no-target queries, RefDrone's no-target expressions); the base model never did. The frames' ids were
 written wrong by a shadowed variable (`name`) and rewritten from the frame numbers before scoring.
 
-## 2026-11-14 17:35  D5 suite regenerated: targets clearly visible from the start and from above (#119)
+## 2026-11-14 17:31  D5 suite regenerated: targets clearly visible from the start and from above (#119)
 config: val flights showed spawned targets ending at a tree's edge: seen from the side (the old check counted any
 pixel as seen) but covered by the canopy from straight above, so the drone could find them and never finish over
 them. `scripts/d5_episodes.py` now keeps a candidate only when the target shows at least 60% of a whole car's pixels
