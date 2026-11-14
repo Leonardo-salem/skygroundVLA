@@ -18,8 +18,9 @@ import math
 GAIN = 0.5  # 1/s: a 10 m offset asks for 5 m/s
 ACCEL = 1.5  # m/s^2: about 9 degrees of tilt
 MAX_SPEED = 5.0  # m/s, horizontal
-MAX_DESCENT = 2.0  # m/s
-CENTRED = 0.1  # share of the half image: within it the target counts as centred
+MAX_DESCENT = 3.0  # m/s
+CENTRED = 0.1  # share of the half image: within it the target counts as centred, for finishing
+DESCEND = 0.2  # share of the half image: within it the drone descends
 FINISH_HEIGHT = 3.5  # metres above the ground
 FLOOR = 2.5  # never lower than this above the ground
 HOLD_FRAMES = 10  # centred and low for this many frames in a row to declare finished
@@ -59,9 +60,9 @@ def ground_offset(
     return north * math.cos(yaw) + east * math.sin(yaw), -north * math.sin(yaw) + east * math.cos(yaw)
 
 
-def _centred(fwd: float, right: float, width: int, height: int, altitude: float) -> bool:
-    """Whether a ground offset lies within CENTRED of the half footprint of a level camera."""
-    return abs(right) <= CENTRED * altitude and abs(fwd) <= CENTRED * altitude * height / width
+def _centred(fwd: float, right: float, width: int, height: int, altitude: float, share: float = CENTRED) -> bool:
+    """Whether a ground offset lies within `share` of the half footprint of a level camera."""
+    return abs(right) <= share * altitude and abs(fwd) <= share * altitude * height / width
 
 
 def command(
@@ -73,7 +74,7 @@ def command(
     vf, vr = GAIN * fwd, GAIN * right
     scale = min(1.0, MAX_SPEED / max(math.hypot(vf, vr), 1e-9))
     descend = 0.0
-    if _centred(fwd, right, width, height, altitude) and altitude > FINISH_HEIGHT:
+    if _centred(fwd, right, width, height, altitude, DESCEND) and altitude > FINISH_HEIGHT:
         descend = min(MAX_DESCENT, GAIN * (altitude - FINISH_HEIGHT), max(0.0, altitude - FLOOR))
     return vf * scale, vr * scale, descend
 
