@@ -235,15 +235,20 @@ def setup(client, episode: dict) -> None:
         name = client.simSpawnObject(TARGET, "Car_01", pose, airsim.Vector3r(1, 1, 1), False)
         client.simSetObjectMaterialFromTexture(name, os.path.join(TEXTURES, f"{t['colour']}.png"))
         client.simSetSegmentationObjectID(name, HEAT, False)
-    # a landed drone ignores a teleport: take off first, then jump to the start and hold there; check, and retry
+    # a landed drone ignores a teleport: take off first, then jump to the start and hold there; check, and retry.
+    # A teleport can still be undone (the drone drifts back to where it was): the retries fly there instead.
     x, y = episode["start"]
     z = t["z"] - episode["height"]
-    for _ in range(5):
-        client.takeoffAsync().join()
-        client.simSetVehiclePose(airsim.Pose(airsim.Vector3r(x, y, z), airsim.to_quaternion(0, 0, 0)), True)
-        client.moveToPositionAsync(x, y, z, 2).join()
+    for attempt in range(5):
+        if attempt == 0:
+            client.takeoffAsync().join()
+            client.simSetVehiclePose(airsim.Pose(airsim.Vector3r(x, y, z), airsim.to_quaternion(0, 0, 0)), True)
+            client.moveToPositionAsync(x, y, z, 2).join()
+        else:  # flying already: take-off again would climb
+            client.moveToPositionAsync(x, y, z, 5).join()
+            client.moveToZAsync(z, 2).join()
         client.hoverAsync().join()
-        time.sleep(1.0)  # it must still be there a second later: a teleport right after take-off can be undone
+        time.sleep(1.0 if attempt == 0 else 2.0)  # still there a second later: a teleport can be undone
         p = client.getMultirotorState().kinematics_estimated.position
         if math.dist((p.x_val, p.y_val, p.z_val), (x, y, z)) < 2.0:
             return
