@@ -13,7 +13,11 @@ counts as a rival when the sentence must single the target out.
 The world runs without a drone (ComputerVision mode): a hovering drone that is teleported flies back towards its old
 set point, tilting by up to 25 degrees, so its frames and masks disagree; the bare camera sits exactly where it is put.
 
+With --empty the frames have no target (written to <split>_empty): the sentence names a paint colour that no car in
+view carries (parked cars never do), and the right answer is "none". The operator threshold counts them, as D3's did.
+
     scripts/airsim.sh AirSimNH cv && PYTHONPATH=. .venv/bin/python scripts/d5_probe.py --split val --n 200
+    PYTHONPATH=. .venv/bin/python scripts/d5_probe.py --split val --n 100 --empty
 """
 
 import argparse
@@ -51,18 +55,41 @@ def mask_box(client, name):
     return [float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1)], len(xs)
 
 
+def _target(seen, rng, px_per_m):
+    """(car, sentence) for a frame: a painted car when one is in view (half the time), else a parked car with a clear
+    colour; never a hidden car or one at the frame's edge. None if no car in view can be singled out."""
+    options = [
+        o
+        for o in seen
+        if o["colour"]
+        and not o["hidden"]
+        and (o["kind"] == "painted")
+        == (rng.random() < 0.5 or not any(s["kind"] == "parked" and s["colour"] and not s["hidden"] for s in seen))
+    ]
+    rng.shuffle(options)
+    for o in options:
+        rivals = [s["box"] for s in seen if s is not o and o["colour"] in s["names"]]
+        expr = nh.image_expression(o["colour"], o["box"], rivals, 3.0 * px_per_m)
+        border = o["box"][0] <= 1 or o["box"][1] <= 1 or o["box"][2] >= 639 or o["box"][3] >= 511
+        if expr and not border:
+            return o, expr
+    return None
+
+
 def main():
     p = argparse.ArgumentParser(description="Generate D5's grounding probe frames.")
     p.add_argument("--split", default="val", choices=sorted(AREA))
     p.add_argument("--n", type=int, default=200)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--empty", action="store_true", help="frames without the target")
     args = p.parse_args()
-    out = os.path.join(ROOT, "sim", "d5_probe", args.split)
+    part = args.split + ("_empty" if args.empty else "")
+    out = os.path.join(ROOT, "sim", "d5_probe", part)
     os.makedirs(os.path.join(out, "frames"), exist_ok=True)
     inventory = nh.load_inventory()
     cars = inventory["cars"]
     whole = float(np.median([c["pixels"] for c in cars]))  # a typical unhidden car, INVENTORY_ABOVE over it
-    rng = random.Random(f"probe-{args.split}-{args.seed}")
+    rng = random.Random(f"probe-{part}-{args.seed}")
     client = sim.connect(fly=False)
     for name in client.simListSceneObjects():
         if name.startswith(nh.TARGET):
@@ -137,25 +164,11 @@ def main():
             client.simSetSegmentationObjectID(c["name"], nh.HEAT, False)
         time.sleep(0.3)
         frames = sim.frames(client, ("rgb", "tir"))
-        # the sentence: a painted car when one is in view (half the time), else a parked car with a clear colour
-        px_per_m = 640 / (2 * h)
-        options = [
-            o
-            for o in seen
-            if o["colour"]
-            and not o["hidden"]
-            and (o["kind"] == "painted")
-            == (rng.random() < 0.5 or not any(s["kind"] == "parked" and s["colour"] and not s["hidden"] for s in seen))
-        ]
-        rng.shuffle(options)
-        chosen = None
-        for o in options:
-            rivals = [s["box"] for s in seen if s is not o and o["colour"] in s["names"]]
-            expr = nh.image_expression(o["colour"], o["box"], rivals, 3.0 * px_per_m)
-            border = o["box"][0] <= 1 or o["box"][1] <= 1 or o["box"][2] >= 639 or o["box"][3] >= 511
-            if expr and not border:
-                chosen = (o, expr)
-                break
+        if args.empty:
+            absent = [c for c in nh.PAINTS if c not in {p["colour"] for p in painted}]
+            chosen = ({"box": None, "kind": "none"}, f"the {rng.choice(absent)} car")
+        else:
+            chosen = _target(seen, rng, 640 / (2 * h))
         if chosen is None:
             continue
         o, expr = chosen
@@ -169,9 +182,9 @@ def main():
         frames["tir"].save(paths["tir"])
         rows.append(
             {
-                "id": f"{args.split}/{i:04d}",
+                "id": f"{part}/{i:04d}",
                 "expr": expr,
-                "targets": [o["box"]],
+                "targets": [o["box"]] if o["box"] else [],
                 "kind": o["kind"],
                 "light": light,
                 "height": round(h, 1),
