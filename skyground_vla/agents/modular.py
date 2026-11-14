@@ -11,8 +11,9 @@ model is asked again as the drone passes REFRESH_AT heights: an answer that stil
 tracker with the whole car (the tracker's box keeps its first size while the car grows in the picture, and ends on a
 part of it).
 
-The loop runs at CONTROL_HZ in simulated time. The simulator is paused while the grounding model answers (as in D4:
-the rule of #100), so an answer costs wall time, not flight time. The operator is simulated from ground truth: it
+The loop runs at CONTROL_HZ in simulated time. The simulator is paused while the grounding model and the operator
+answer (as in D4: the rule of #100), so an answer costs wall time, not flight time, and the operator judges the
+moment the model saw. The operator is simulated from ground truth: it
 confirms a box whose centre lies on the target and rejects any other; every question to it is counted. In the
 autonomous mode every answer is acted on.
 """
@@ -110,12 +111,13 @@ def fly(
         if trk is None:
             if t - last_ask >= ASK_EVERY:
                 last_ask = t
+                # the operator judges the same moment the model saw: the simulator stays paused until both answered
                 client.simPause(True)
                 answer = ground(f, episode["expr"])
+                lock, asked = decide(answer, threshold, operator, on_target)
                 client.simPause(False)
                 rec["model_calls"] += 1
                 rec["model_s"].append(answer["seconds"])
-                lock, asked = decide(answer, threshold, operator, on_target)
                 rec["operator_asks"] += asked
                 w, h = f["rgb"].size
                 here = (state.position.x_val, state.position.y_val)
