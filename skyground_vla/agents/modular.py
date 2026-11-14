@@ -2,9 +2,11 @@
 from the sentence, a confidence threshold decides whether to act alone or ask the operator, the tracker keeps the
 target in view, and the follow controller centres it and descends until finished. Before its first lock the drone
 flies a search spiral and asks every ASK_EVERY simulated seconds; once the tracker has lost a target the drone
-instead goes over the point where it last saw it, climbs back to the search height to see more, and asks again (resuming the spiral would
-carry it away from a target it has already found). A target found at the edge of the frame is not tracked (a tracker
-clings to the edge): the drone flies to the point on the ground under it and asks again there. While following, the
+instead goes over the point where it last saw it, climbs back to the search height to see more, and asks again
+(resuming the first spiral would carry it away from a target it has already found). A target found at the edge of the
+frame is not tracked (a tracker clings to the edge): the drone flies to the point on the ground under it and asks
+again there. A drone that has reached such a point and still finds nothing searches in a new spiral around it. While
+following, the
 model is asked again as the drone passes REFRESH_AT heights: an answer that still covers the tracked box re-seeds the
 tracker with the whole car (the tracker's box keeps its first size while the car grows in the picture, and ends on a
 part of it).
@@ -105,11 +107,14 @@ def fly(
                 lock, asked = decide(answer, threshold, operator, on_target)
                 rec["operator_asks"] += asked
                 w, h = f["rgb"].size
+                here = (state.position.x_val, state.position.y_val)
                 if lock and not tracker.inside(answer["pred"][0], w, h, EDGE):
                     lock = False
                     hold = _ground_point(answer["pred"][0], w, h, altitude, attitude, state.position)
                     if log:
                         log({"t": round(t, 2), "event": "edge", "pred": answer["pred"], "to": list(hold)})
+                elif not lock and hold is not None and math.dist(here, hold) < 3:
+                    waypoints, next_wp, hold = search.spiral(hold, SEARCH_STEP, SEARCH_LEGS), 0, None
                 if lock:
                     box = answer["pred"][0]
                     trk = tracker.start(f["rgb"], box)
