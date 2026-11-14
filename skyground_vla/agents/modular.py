@@ -2,7 +2,7 @@
 from the sentence, a confidence threshold decides whether to act alone or ask the operator, the tracker keeps the
 target in view, and the follow controller centres it and descends until finished. Before its first lock the drone
 flies a search spiral and asks every ASK_EVERY simulated seconds; once the tracker has lost a target the drone
-instead holds where it is, climbs back to the search height to see more, and asks again (resuming the spiral would
+instead goes over the point where it last saw it, climbs back to the search height to see more, and asks again (resuming the spiral would
 carry it away from a target it has already found). A target found at the edge of the frame is not tracked (a tracker
 clings to the edge): the drone flies to the point on the ground under it and asks again there. While following, the
 model is asked again as the drone passes REFRESH_AT heights: an answer that still covers the tracked box re-seeds the
@@ -74,7 +74,7 @@ def fly(
     start = sim.pose(client)["t"]
     waypoints = search.spiral(tuple(episode["start"]), SEARCH_STEP, SEARCH_LEGS)
     next_wp, last_ask, trk, history, hold, velocity = 0, -1e9, None, [], None, (0.0, 0.0, 0.0)
-    refresh = list(REFRESH_AT)
+    refresh, last_seen = list(REFRESH_AT), None
     rec = {
         "finished": False,
         "model_calls": 0,
@@ -142,7 +142,7 @@ def fly(
             if box is None:
                 trk, last_ask = None, -1e9
                 rec["lost"] += 1
-                hold = (state.position.x_val, state.position.y_val)
+                hold = last_seen or (state.position.x_val, state.position.y_val)
                 client.hoverAsync()
                 if log:
                     log({"t": round(t, 2), "event": "lost"})
@@ -171,6 +171,7 @@ def fly(
                                 "kept": same,
                             }
                         )
+                last_seen = _ground_point(box, w, h, altitude, attitude, state.position)
                 wanted = follow.command(box, w, h, altitude, attitude)
                 velocity = follow.ramp(velocity, wanted, 1.0 / CONTROL_HZ)
                 client.moveByVelocityBodyFrameAsync(*velocity, 2.0 / CONTROL_HZ)
