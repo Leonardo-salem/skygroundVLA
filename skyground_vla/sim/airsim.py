@@ -32,14 +32,16 @@ HEAT = [
 ]
 
 
-def connect(host: str = "127.0.0.1", port: int = PORT, timeout: int = 60):
-    """A multirotor client with API control on and the drone armed."""
+def connect(host: str = "127.0.0.1", port: int = PORT, timeout: int = 60, fly: bool = True):
+    """A multirotor client with API control on and the drone armed; with `fly` False, a client for a world started
+    without a drone (`scripts/airsim.sh <world> cv`), whose camera is placed with simSetVehiclePose."""
     import airsim
 
     client = airsim.MultirotorClient(ip=host, port=port, timeout_value=timeout)
     client.confirmConnection()
-    client.enableApiControl(True)
-    client.armDisarm(True)
+    if fly:
+        client.enableApiControl(True)
+        client.armDisarm(True)
     return client
 
 

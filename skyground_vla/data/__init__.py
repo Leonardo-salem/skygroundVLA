@@ -30,4 +30,8 @@ def load(name: str, split: str) -> list[dict]:
         from skyground_vla.data import m3ot
 
         return m3ot.load(split)
+    if name == "d5probe":
+        from skyground_vla.data import d5probe
+
+        return d5probe.load(split)
     raise ValueError(f"unknown dataset: {name}")

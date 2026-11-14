@@ -270,3 +270,27 @@ def move_target(client, episode: dict, seconds: float) -> None:
 def target_name(client, episode: dict) -> str:
     """The simulator's object name of the episode's target."""
     return episode["target"]["name"] if episode["target"]["kind"] == "parked" else TARGET
+
+
+IMAGE_EXTREMES = {  # word: (box coordinate, sign) in image pixels: smaller y is higher
+    "topmost": (1, -1),
+    "bottommost": (1, 1),
+    "leftmost": (0, -1),
+    "rightmost": (0, 1),
+}
+
+
+def image_expression(colour: str, target_box: list, rivals: list[list], margin_px: float) -> str | None:
+    """A sentence naming the target by colour in a frame, with its extreme when other boxes in the frame could carry
+    the same colour word (rivals); None when no extreme beats every rival by margin_px."""
+    if not rivals:
+        return f"the {colour} car"
+
+    def centre(b):
+        return ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+
+    for word, (axis, sign) in IMAGE_EXTREMES.items():
+        mine = sign * centre(target_box)[axis]
+        if all(mine - sign * centre(r)[axis] >= margin_px for r in rivals):
+            return f"the {word} {colour} car"
+    return None

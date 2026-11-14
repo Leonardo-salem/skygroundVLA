@@ -579,3 +579,32 @@ frame darkened (gamma 1.5, x 0.22) with sensor noise, labelled as such; the synt
 notes: AirSim ignores a teleport of a landed drone; the setup takes off first, teleports, and checks the position a
 second later (retrying). Spawned objects survive a reset and are removed at each setup. With the drone facing north,
 image up is north and image right is east (10.8 px per metre at 30 m).
+
+## 2026-11-14 13:40  D5 grounding probe: the base model zero-shot (#110)
+config: 200 frames from AirSimNH's val area (`scripts/d5_probe.py`, seed 0), 20-60 m up, 100 day / 100 simulated low
+light, 63 painted / 137 parked targets, median 4 cars in view, sentences written as in the suite. Each frame is
+taken by a bare camera (`scripts/airsim.sh AirSimNH cv`, ComputerVision mode) and each car's box from its own
+segmentation mask; a car showing less than 60% of a whole car's pixels is never the target. Three models
+(`runs/d5_probe.sh`), scored as single-shot locks (#77).
+result: right lock, all / day / low / painted / parked: base zero-shot RGB (json) 85.0 / 90.0 / 80.0 / 98.4 / 78.8;
+D3 LoRA RGB + synthetic thermal 83.5 / 87.0 / 80.0 / 98.4 / 76.6; D1 LoRA RGB 2x 82.0 / 89.0 / 75.0 / 90.5 / 78.1.
+McNemar base vs D3 9 / 6 (p 0.61), vs D1 11 / 5 (p 0.21). Base model at 95% right: threshold 0.8462 (mean
+confidence), answering alone 11.0%; AURC 8.78; right at 50% / 80% coverage 91.0 / 87.5.
+decision: by #110's rule, the base model zero-shot (RGB, json answers) is D5's grounding model, with the operator
+threshold 0.8462; no LoRA on simulator frames (85.0% is above 70%).
+notes: none of the differences is significant; the rule's tie-break never came into play. 26 of the base model's 30
+misses are extreme-position sentences, 18 in low light (blue 18, white 7, red 4): dark blue in shadow, silver taken
+for white. Synthetic thermal cannot help colour words. Two generations of the probe were discarded before any
+decision for wrong boxes: a teleported hovering drone flies back to its old set point tilting up to 25 degrees, so
+its frames and masks disagreed (the bare camera puts boxes within 1 px of the projected car), and the ID view draws
+the bits of a car seen between leaves, whose box spans the whole car. The D5 operator's truth box in flight comes
+from a separate capture while the drone moves; to check in the smoke flights.
+
+## 2026-11-14 13:40  D6 action outputs: words first, then velocities (owner)
+decision (owner): D6 trains both action outputs. First the discrete actions (comparable to DroneCATS, the pass
+criterion), then velocities (forward, right, down speeds and yaw rate as numbers on a fixed grid, 10 Hz, the
+commands a real autopilot takes). The expert data records both at every step from the start, so the velocity
+variant costs one training run; both compared on the same episodes (success, smoothness). Context: published drone
+VLAs output words (DroneCATS), velocities (RaceVLA, CognitiveDrone, AutoFly, Exp2VLA) or future poses / waypoints
+(UAV-Flow's Pi-0-UAV; NVIDIA's Alpamayo 2 Edge for cars, a 6.4 s trajectory from a diffusion action expert);
+waypoint chunks stay in the plan after single steps work.
