@@ -1,7 +1,8 @@
 """Fly D5's episodes in a running AirSimNH with the modular agent (#112) or the untuned direct-control baseline
 (#113, --agent direct) and score them by the suite's rule (#109):
 success when the drone ends within 5 m of the target's centre, having declared finished, under the time limit,
-without a collision. Writes one record per flight (episodes.jsonl) and a summary (metrics.json).
+without a collision. Writes one record per flight (episodes.jsonl) and a summary (metrics.json). Rerun on the same
+--out, it keeps the flights already recorded and flies the rest.
 
     scripts/airsim.sh AirSimNH && PYTHONPATH=. .venv/bin/python scripts/d5_fly.py --split val \
         --adapter runs/d3_lora_rgbt/step-106 --sensors rgb tir --threshold 0.7 --out runs/d5_val/x
@@ -81,10 +82,14 @@ def main():
         }
 
     client = sim.connect()
-    out = open(os.path.join(args.out, "episodes.jsonl"), "w")
-    records = []
+    path = os.path.join(args.out, "episodes.jsonl")
+    records = [json.loads(line) for line in open(path)] if os.path.exists(path) else []
+    done = {(r["id"], r["flight"]) for r in records}
+    out = open(path, "a")
     for e in episodes:
         for flight in range(args.flights):
+            if (e["id"], flight) in done:
+                continue
             nh.setup(client, e)
             counter = [0]
 
