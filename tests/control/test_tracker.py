@@ -18,3 +18,9 @@ def test_csrt_follows_a_moving_square():
     assert box is not None
     cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
     assert abs(cx - (140 + 15)) < 6 and abs(cy - (120 + 15)) < 6
+
+
+def test_inside_needs_the_whole_box_within_the_margin():
+    assert tracker.inside([10, 10, 50, 50], 640, 512)
+    assert not tracker.inside([-1, 10, 50, 50], 640, 512)
+    assert not tracker.inside([600, 10, 640, 50], 640, 512, margin=4)

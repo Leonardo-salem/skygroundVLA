@@ -3,7 +3,8 @@ from the sentence, a confidence threshold decides whether to act alone or ask th
 target in view, and the follow controller centres it and descends until finished. Before its first lock the drone
 flies a search spiral and asks every ASK_EVERY simulated seconds; once the tracker has lost a target the drone
 instead holds where it is, climbs back to the search height to see more, and asks again (resuming the spiral would
-carry it away from a target it has already found).
+carry it away from a target it has already found). A target found at the edge of the frame is not tracked (a tracker
+clings to the edge): the drone flies to the point on the ground under it and asks again there.
 
 The loop runs at CONTROL_HZ in simulated time. The simulator is paused while the grounding model answers (as in D4:
 the rule of #100), so an answer costs wall time, not flight time. The operator is simulated from ground truth: it
@@ -11,6 +12,7 @@ confirms a box whose centre lies on the target and rejects any other; every ques
 autonomous mode every answer is acted on.
 """
 
+import math
 import time
 
 from skyground_vla.control import follow, search, tracker
@@ -20,6 +22,7 @@ ASK_EVERY = 2.0  # simulated seconds between questions while searching
 SEARCH_SPEED = 5.0  # m/s
 SEARCH_STEP = 60.0  # metres per spiral leg unit: a little under the 64 m the camera covers north-south at 40 m
 SEARCH_LEGS = 16
+EDGE = 4  # pixels: a box closer than this to the frame's edge is flown to, not tracked
 
 
 def decide(answer: dict | None, threshold: float, operator: bool, on_target) -> tuple[bool, bool]:
@@ -31,6 +34,17 @@ def decide(answer: dict | None, threshold: float, operator: bool, on_target) -> 
     if answer["conf"] >= threshold or not operator:
         return True, False
     return bool(on_target(answer["pred"][0])), True
+
+
+def _ground_point(box, width, height, altitude, attitude, position) -> tuple[float, float]:
+    """The (north, east) point on the ground under the box centre."""
+    fwd, right = follow.ground_offset(box, width, height, altitude, attitude)
+    w, x, y, z = attitude
+    yaw = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+    return (
+        position.x_val + fwd * math.cos(yaw) - right * math.sin(yaw),
+        position.y_val + fwd * math.sin(yaw) + right * math.cos(yaw),
+    )
 
 
 def fly(
@@ -55,7 +69,7 @@ def fly(
     ground_z = episode["target"]["z"]
     start = sim.pose(client)["t"]
     waypoints = search.spiral(tuple(episode["start"]), SEARCH_STEP, SEARCH_LEGS)
-    next_wp, last_ask, trk, history, hold = 0, -1e9, None, [], None
+    next_wp, last_ask, trk, history, hold, velocity = 0, -1e9, None, [], None, (0.0, 0.0, 0.0)
     rec = {
         "finished": False,
         "model_calls": 0,
@@ -73,6 +87,8 @@ def fly(
         box = None
         state = client.getMultirotorState().kinematics_estimated
         altitude = ground_z - state.position.z_val
+        q = state.orientation
+        attitude = (q.w_val, q.x_val, q.y_val, q.z_val)
         if trk is None:
             if t - last_ask >= ASK_EVERY:
                 last_ask = t
@@ -83,12 +99,18 @@ def fly(
                 rec["model_s"].append(answer["seconds"])
                 lock, asked = decide(answer, threshold, operator, on_target)
                 rec["operator_asks"] += asked
+                w, h = f["rgb"].size
+                if lock and not tracker.inside(answer["pred"][0], w, h, EDGE):
+                    lock = False
+                    hold = _ground_point(answer["pred"][0], w, h, altitude, attitude, state.position)
+                    if log:
+                        log({"t": round(t, 2), "event": "edge", "pred": answer["pred"], "to": list(hold)})
                 if lock:
                     box = answer["pred"][0]
                     trk = tracker.start(f["rgb"], box)
                     rec["locks"] += 1
                     rec["first_lock_s"] = rec["first_lock_s"] if rec["first_lock_s"] is not None else round(t, 2)
-                    history = []
+                    history, velocity = [], (0.0, 0.0, 0.0)
                     client.hoverAsync()
                 if log:
                     log(
@@ -121,17 +143,17 @@ def fly(
                     log({"t": round(t, 2), "event": "lost"})
             else:
                 w, h = f["rgb"].size
-                vf, vr, vd = follow.command(box, w, h, altitude)
-                client.moveByVelocityBodyFrameAsync(vf, vr, vd, 2.0 / CONTROL_HZ)
-                history.append(follow.settled(box, w, h, altitude))
+                wanted = follow.command(box, w, h, altitude, attitude)
+                velocity = follow.ramp(velocity, wanted, 1.0 / CONTROL_HZ)
+                client.moveByVelocityBodyFrameAsync(*velocity, 2.0 / CONTROL_HZ)
+                history.append(follow.settled(box, w, h, altitude, attitude))
                 if follow.finished(history):
                     rec["finished"] = True
                     client.hoverAsync().join()
                     break
         if trace:
             trace(t, f, box)
-        tick = sim.pose(client)["t"] - start
-        while sim.pose(client)["t"] - start < tick + 1.0 / CONTROL_HZ - 0.02:
+        while sim.pose(client)["t"] - start < t + 1.0 / CONTROL_HZ:
             time.sleep(0.005)
     rec["seconds"] = round(sim.pose(client)["t"] - start, 2)
     return rec

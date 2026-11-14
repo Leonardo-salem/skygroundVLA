@@ -13,7 +13,15 @@ def start(frame, box: list[float]):
     return tracker
 
 
+def inside(box: list[float], width: int, height: int, margin: float = 0.0) -> bool:
+    """Whether the box lies within the frame, at least `margin` pixels from its edges."""
+    return box[0] >= margin and box[1] >= margin and box[2] <= width - margin and box[3] <= height - margin
+
+
 def step(tracker, frame) -> list[float] | None:
-    """The target's box in the next frame, or None when CSRT reports it lost."""
-    ok, (x, y, w, h) = tracker.update(np.asarray(frame)[:, :, ::-1].copy())
-    return [float(x), float(y), float(x + w), float(y + h)] if ok and w > 0 and h > 0 else None
+    """The target's box in the next frame, or None when CSRT reports it lost or the box runs off the frame (CSRT
+    then clings to the edge and the box no longer follows the target)."""
+    array = np.asarray(frame)
+    ok, (x, y, w, h) = tracker.update(array[:, :, ::-1].copy())
+    box = [float(x), float(y), float(x + w), float(y + h)]
+    return box if ok and w > 0 and h > 0 and inside(box, array.shape[1], array.shape[0]) else None
