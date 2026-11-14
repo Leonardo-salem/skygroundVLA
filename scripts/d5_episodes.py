@@ -40,14 +40,11 @@ def visible_pixels(client, episode) -> int:
 
 
 def _hover_over(client, x: float, y: float, z: float) -> None:
-    """Move the flying drone to (x, y, z) and hold it there (a teleport can be undone: check a second later)."""
-    import airsim
-
-    for _ in range(5):
-        client.simSetVehiclePose(airsim.Pose(airsim.Vector3r(x, y, z), airsim.to_quaternion(0, 0, 0)), True)
-        client.moveToPositionAsync(x, y, z, 2).join()
+    """Fly the drone to (x, y, z) and hold it there, level (a flying drone teleported drifts back)."""
+    for _ in range(3):
+        client.moveToPositionAsync(x, y, z, 10).join()
         client.hoverAsync().join()
-        time.sleep(1.0)
+        time.sleep(1.5)
         p = client.getMultirotorState().kinematics_estimated.position
         if math.dist((p.x_val, p.y_val, p.z_val), (x, y, z)) < 2.0:
             return
