@@ -20,8 +20,8 @@ ACCEL = 1.5  # m/s^2: about 9 degrees of tilt
 MAX_SPEED = 5.0  # m/s, horizontal
 MAX_DESCENT = 2.0  # m/s
 CENTRED = 0.1  # share of the half image: within it the target counts as centred
-FINISH_HEIGHT = 4.5  # metres above the ground
-FLOOR = 3.0  # never lower than this above the ground
+FINISH_HEIGHT = 3.5  # metres above the ground
+FLOOR = 2.5  # never lower than this above the ground
 HOLD_FRAMES = 10  # centred and low for this many frames in a row to declare finished
 LEVEL = (1.0, 0.0, 0.0, 0.0)  # attitude (w, x, y, z) of a level drone facing north
 

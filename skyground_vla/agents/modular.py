@@ -4,7 +4,10 @@ target in view, and the follow controller centres it and descends until finished
 flies a search spiral and asks every ASK_EVERY simulated seconds; once the tracker has lost a target the drone
 instead holds where it is, climbs back to the search height to see more, and asks again (resuming the spiral would
 carry it away from a target it has already found). A target found at the edge of the frame is not tracked (a tracker
-clings to the edge): the drone flies to the point on the ground under it and asks again there.
+clings to the edge): the drone flies to the point on the ground under it and asks again there. While following, the
+model is asked again as the drone passes REFRESH_AT heights: an answer that still covers the tracked box re-seeds the
+tracker with the whole car (the tracker's box keeps its first size while the car grows in the picture, and ends on a
+part of it).
 
 The loop runs at CONTROL_HZ in simulated time. The simulator is paused while the grounding model answers (as in D4:
 the rule of #100), so an answer costs wall time, not flight time. The operator is simulated from ground truth: it
@@ -23,6 +26,7 @@ SEARCH_SPEED = 5.0  # m/s
 SEARCH_STEP = 60.0  # metres per spiral leg unit: a little under the 64 m the camera covers north-south at 40 m
 SEARCH_LEGS = 16
 EDGE = 4  # pixels: a box closer than this to the frame's edge is flown to, not tracked
+REFRESH_AT = (20.0, 10.0)  # metres above the ground
 
 
 def decide(answer: dict | None, threshold: float, operator: bool, on_target) -> tuple[bool, bool]:
@@ -70,6 +74,7 @@ def fly(
     start = sim.pose(client)["t"]
     waypoints = search.spiral(tuple(episode["start"]), SEARCH_STEP, SEARCH_LEGS)
     next_wp, last_ask, trk, history, hold, velocity = 0, -1e9, None, [], None, (0.0, 0.0, 0.0)
+    refresh = list(REFRESH_AT)
     rec = {
         "finished": False,
         "model_calls": 0,
@@ -143,6 +148,29 @@ def fly(
                     log({"t": round(t, 2), "event": "lost"})
             else:
                 w, h = f["rgb"].size
+                if refresh and altitude < refresh[0]:
+                    refresh.pop(0)
+                    client.simPause(True)
+                    answer = ground(f, episode["expr"])
+                    client.simPause(False)
+                    rec["model_calls"] += 1
+                    rec["model_s"].append(answer["seconds"])
+                    pred = answer.get("pred") or []
+                    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+                    same = len(pred) == 1 and pred[0][0] <= cx <= pred[0][2] and pred[0][1] <= cy <= pred[0][3]
+                    if same and tracker.inside(pred[0], w, h, EDGE):
+                        box = pred[0]
+                        trk = tracker.start(f["rgb"], box)
+                    if log:
+                        log(
+                            {
+                                "t": round(t, 2),
+                                "event": "refresh",
+                                "pred": pred,
+                                "conf": answer.get("conf"),
+                                "kept": same,
+                            }
+                        )
                 wanted = follow.command(box, w, h, altitude, attitude)
                 velocity = follow.ramp(velocity, wanted, 1.0 / CONTROL_HZ)
                 client.moveByVelocityBodyFrameAsync(*velocity, 2.0 / CONTROL_HZ)
