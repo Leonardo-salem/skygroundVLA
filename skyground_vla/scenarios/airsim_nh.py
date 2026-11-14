@@ -236,17 +236,23 @@ def setup(client, episode: dict) -> None:
         client.simSetObjectMaterialFromTexture(name, os.path.join(TEXTURES, f"{t['colour']}.png"))
         client.simSetSegmentationObjectID(name, HEAT, False)
     # a landed drone ignores a teleport: take off first, then jump to the start and hold there; check, and retry.
-    # A teleport can still be undone (the drone drifts back to where it was): the retries fly there instead.
+    # A teleport can still be undone (the drone drifts back to where it was): the next retries climb to the start's
+    # height and fly there level (a straight climbing line from near the ground ran into trees), and the last ones
+    # reset the drone and start over.
     x, y = episode["start"]
     z = t["z"] - episode["height"]
     for attempt in range(5):
-        if attempt == 0:
+        if attempt in (0, 3, 4):
+            if attempt:
+                client.reset()
+                client.enableApiControl(True)
+                client.armDisarm(True)
             client.takeoffAsync().join()
             client.simSetVehiclePose(airsim.Pose(airsim.Vector3r(x, y, z), airsim.to_quaternion(0, 0, 0)), True)
             client.moveToPositionAsync(x, y, z, 2).join()
         else:  # flying already: take-off again would climb
+            client.moveToZAsync(z, 3).join()
             client.moveToPositionAsync(x, y, z, 5).join()
-            client.moveToZAsync(z, 2).join()
         client.hoverAsync().join()
         time.sleep(1.0 if attempt == 0 else 2.0)  # still there a second later: a teleport can be undone
         p = client.getMultirotorState().kinematics_estimated.position
