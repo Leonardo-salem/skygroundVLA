@@ -57,6 +57,10 @@ def _status(events, t, box):
     if last and t - last["t"] < SHOW_S:
         if last["event"] == "lost":
             return "Tracker lost the car: looking again", AMBER
+        if last["event"] == "edge":
+            return "Car at the picture's edge: flying closer", AMBER
+        if last["event"] == "refresh":
+            return ("Model checked again: same car", GREEN) if last["kept"] else ("Model checked again", GREY)
         if not last.get("pred"):
             return "Model: no matching car in view", GREY
         if last["asked"]:
