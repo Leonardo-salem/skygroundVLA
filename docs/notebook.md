@@ -667,3 +667,13 @@ start, 10 hidden from above, 5 whose overhead check flight did not settle within
 decision: these are D5's episodes; the val rounds before them used the old set. Test has not been flown.
 notes: the rejection by an unsettled check flight is conservative (it may drop a few valid far targets); it is the
 same rule for every agent.
+
+## 2026-11-14 23:53  D6 training: RL as a fixed third step (owner)
+decision (owner): D6 keeps its order (SFT on expert demonstrations, then DAgger) and adds RL with a success reward
+as a fixed third step rather than only on a plateau; val success is measured after each step, so each step's gain is
+reported (an ablation), and the final test reads the best. Context: recent VLA work reports the largest gains from
+RL with a binary success reward in simulation (SimpleVLA-RL, GRPO: 17.3 to 91.7 on LIBERO-Long from one
+demonstration per task; RIPT-VLA: 4 to 97), provided supervised training already gives some successes; privileged
+simulation experts as data sources are common (survey arXiv 2510.24795). Teachers: the privileged expert and, as a
+variant, the D5 modular agent; grounding data mixed in against forgetting. DroneCATS's benchmark code is still
+unreleased (its 2B model is public).
