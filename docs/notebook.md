@@ -625,3 +625,30 @@ notes: the first decision, on target frames only, missed the case that dominates
 counted no-target queries and so should this one have from the start. Both LoRAs learned "none" from their training
 data (M3OT no-target queries, RefDrone's no-target expressions); the base model never did. The frames' ids were
 written wrong by a shadowed variable (`name`) and rewritten from the frame numbers before scoring.
+
+## 2026-11-14 15:09  D5 modular agent: first flights, fixes, first val round (#111, #112, #113)
+config: `scripts/d5_fly.py` in AirSimNH (real time, the simulator paused while the model and the simulated operator
+answer). Smoke flights on single val episodes first, each failure traced (`--trace`: pose, tilt and tracked box at
+every control step, replayed by `scripts/d5_movie.py` as a 30 fps video), then the 20 val episodes flown once with
+D5's grounding model (#110: D3 LoRA, RGB + synthetic thermal, plain answers, threshold 0.6823).
+result: smoke, base model, before the fixes: 0 of 2 (one ran 460 m after its target, one 114 m); untuned direct
+baseline 0 of 1 (gave up after 12 s, 59 m away). Val round (`data/runs/d5_val/modular_r4`): 65.0% (13/20); approach
+60, search 80, track 60, search + track 60; day 66.7, low light 62.5; no collisions; median 50 s; 23.3 model calls
+and 4.9 operator questions per flight; 0.29 s per model answer.
+decision: keep the fixes below; descend up to 3 m/s within 20% of the centre (one flight timed out 3.9 m above its
+target, still descending); regenerate the suite (#119) before the last val round and test.
+notes: what the flights taught, one fix each. (1) The camera is fixed to the body: pitching 25 degrees to accelerate
+shifts the picture about 150 px, the controller aimed at the shift, accelerated more, and ran away; the tilt is now
+undone through the attitude before aiming (`control/follow.py`), commands ramp at 1.5 m/s^2, and following starts
+from the current velocity rather than braking to a hover (braking threw the picture off the tracker within two
+steps). AirSim's gimbal setting was tried and dropped: frames came out up to 120 px off at random. (2) CSRT clings
+to the frame's edge: a box cut by the edge with its centre near it counts as lost, and a target found there is
+flown to and looked at again; a close car filling the frame is kept. (3) CSRT keeps its first box size: the model
+re-seeds it at 20 m and 10 m (the drone had finished over the car's end, 5.2 m from its centre), and the finish is at
+3.5 m. (4) After a loss the drone goes back over the last seen point and searches around it, rather than resuming
+the first spiral. (5) The simulated operator now judges the same paused moment the model saw: captured after the
+resume, a drone searching at 5 m/s had moved a metre, enough to move a parked car's narrow box off a right answer.
+(6) The control loop now keeps 10 Hz (it waited a full period after its own work, about 5 Hz). Val's failures:
+the green car in low light never seen (the model answers "none"); `approach-02`'s "topmost red car" is ambiguous
+(another red car peeks in at the top edge; none of the test episodes has this); two targets end under a tree's
+canopy (#119); two moving targets never found by the spiral.
