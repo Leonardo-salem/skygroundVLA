@@ -677,3 +677,21 @@ demonstration per task; RIPT-VLA: 4 to 97), provided supervised training already
 simulation experts as data sources are common (survey arXiv 2510.24795). Teachers: the privileged expert and, as a
 variant, the D5 modular agent; grounding data mixed in against forgetting. DroneCATS's benchmark code is still
 unreleased (its 2B model is public).
+
+## 2026-11-15 00:24  D5 test, read once; D5 passes (#113, #114)
+config: `queue_d5_test.sh`: the 80 regenerated test episodes (#119), each flown twice by the final modular agent
+(`feat/d5-agent` at f703cca, plus the setup fix below) and then twice by the untuned direct baseline (#113: base
+Qwen3.5-4B, RGB, one action per simulated second as JSON), nothing changed in between. Scored by
+`scripts/d5_score.py`.
+result: modular agent 82.5% [75.9, 87.6] (132/160): approach 92.5, search 95.0, track 90.0, search + track 52.5;
+day 86.2, low light 78.8; no collisions; median 41.8 s to success; 17.6 model calls, 3.3 operator questions per
+flight; 0.27 s per model answer. Baseline 0.0% [0.0, 2.3] (0/160), median about 10 s per flight (it declares
+finished early); 0.85 s per answer. Paired 132 / 0, McNemar p 3.7e-40, gap 82.5 points.
+decision: D5 passes by #114's rule (at least 25 points above the baseline, p < 0.05). The modular agent with D3 and
+threshold 0.6823 is D5's system.
+notes: 28 misses: 19 out of time (18 of them search + track: a driving target the spiral did not reach), 9 finished
+away from the target (a wrong car or a tracker that slid off). 64 of 80 episodes were won in both flights, 4 in one.
+Test is easier than val (70.0 on the last val round): val's 20 episodes hold more low-light and late-find cases, and
+are too few to estimate well (interval 48-86). The run stopped once, before its 130th agent flight, in the episode
+setup (a retry flew into a tree; #114 comment); the setup was fixed (climb first, reset last) and the run resumed
+from the 129 recorded flights. Not comparable with DroneCATS's numbers: our episodes, and operator help.

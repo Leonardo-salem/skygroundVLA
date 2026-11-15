@@ -110,6 +110,27 @@ errors (2) to rank confidences.
 Trackers seeded with the true box (#76), survived 5 s, val 87 / train scenes 724 episodes: SAM 2.1 tiny 97.70 /
 98.90 (22.7-23.9 ms per frame, 1.5 GB), SAM 2.1 small 94.25 / 99.17, CSRT (CPU) 96.55 / 96.41.
 
+## D5: find, confirm, follow in AirSimNH (simulation)
+
+Our own suite (#109, #119): four DroneCATS-style tasks in AirSimNH, 80 test episodes (20 per task, half simulated
+low light), each flown twice; success = within 5 m of the target, declared finished, under 120 s, no collision.
+Grounding model D3 (RGB + synthetic thermal), operator asked below confidence 0.6823 (#110). Test read once
+(`data/runs/d5_test`, `scripts/d5_score.py`), 95% Wilson intervals:
+
+| Agent | All | Approach | Search | Track | Search + track | Day | Low light |
+|---|---|---|---|---|---|---|---|
+| Modular agent (D5) | **82.5** [75.9, 87.6] | 92.5 | 95.0 | 90.0 | 52.5 | 86.2 | 78.8 |
+| Untuned Qwen3.5-4B, direct actions | 0.0 [0.0, 2.3] | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+
+Paired over the 160 flights: 132 / 0, McNemar p 3.7e-40. Modular agent: no collisions, median 41.8 s to success,
+17.6 model calls and 3.3 operator questions per flight, 0.27 s per model answer. Last val round (20 episodes, once):
+70.0. The episodes are ours, not DroneCATS's (unreleased), and the agent has operator help, so the numbers are not
+comparable with DroneCATS's (best 64.4 for Gemini 3.7 Flash, 31.2 for NAVER's fine-tuned 2B, 6.2 for the untuned
+Qwen3.5-4B there).
+
+Grounding probe (#110, 300 val frames, 100 without the target): right over all frames D3 81.0, D1 76.0, base model
+zero-shot 57.0 (it answers "none" on 1 of 100 frames without the target; D3 on 76).
+
 ## Speed
 
 Milliseconds per question at batch 1, adapter merged, bf16, one L40: median and p90 over 200 val questions after 5
