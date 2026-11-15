@@ -678,7 +678,7 @@ simulation experts as data sources are common (survey arXiv 2510.24795). Teacher
 variant, the D5 modular agent; grounding data mixed in against forgetting. DroneCATS's benchmark code is still
 unreleased (its 2B model is public).
 
-## 2026-11-15 00:24  D5 test, read once; D5 passes (#113, #114)
+## 2026-11-15 00:18  D5 test, read once; D5 passes (#113, #114)
 config: `queue_d5_test.sh`: the 80 regenerated test episodes (#119), each flown twice by the final modular agent
 (`feat/d5-agent` at f703cca, plus the setup fix below) and then twice by the untuned direct baseline (#113: base
 Qwen3.5-4B, RGB, one action per simulated second as JSON), nothing changed in between. Scored by
