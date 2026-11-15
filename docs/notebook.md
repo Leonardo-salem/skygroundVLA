@@ -626,6 +626,33 @@ counted no-target queries and so should this one have from the start. Both LoRAs
 data (M3OT no-target queries, RefDrone's no-target expressions); the base model never did. The frames' ids were
 written wrong by a shadowed variable (`name`) and rewritten from the frame numbers before scoring.
 
+## 2026-11-14 15:09  D5 modular agent: first flights, fixes, first val round (#111, #112, #113)
+config: `scripts/d5_fly.py` in AirSimNH (real time, the simulator paused while the model and the simulated operator
+answer). Smoke flights on single val episodes first, each failure traced (`--trace`: pose, tilt and tracked box at
+every control step, replayed by `scripts/d5_movie.py` as a 30 fps video), then the 20 val episodes flown once with
+D5's grounding model (#110: D3 LoRA, RGB + synthetic thermal, plain answers, threshold 0.6823).
+result: smoke, base model, before the fixes: 0 of 2 (one ran 460 m after its target, one 114 m); untuned direct
+baseline 0 of 1 (gave up after 12 s, 59 m away). Val round (`data/runs/d5_val/modular_r4`): 65.0% (13/20); approach
+60, search 80, track 60, search + track 60; day 66.7, low light 62.5; no collisions; median 50 s; 23.3 model calls
+and 4.9 operator questions per flight; 0.29 s per model answer.
+decision: keep the fixes below; descend up to 3 m/s within 20% of the centre (one flight timed out 3.9 m above its
+target, still descending); regenerate the suite (#119) before the last val round and test.
+notes: what the flights taught, one fix each. (1) The camera is fixed to the body: pitching 25 degrees to accelerate
+shifts the picture about 150 px, the controller aimed at the shift, accelerated more, and ran away; the tilt is now
+undone through the attitude before aiming (`control/follow.py`), commands ramp at 1.5 m/s^2, and following starts
+from the current velocity rather than braking to a hover (braking threw the picture off the tracker within two
+steps). AirSim's gimbal setting was tried and dropped: frames came out up to 120 px off at random. (2) CSRT clings
+to the frame's edge: a box cut by the edge with its centre near it counts as lost, and a target found there is
+flown to and looked at again; a close car filling the frame is kept. (3) CSRT keeps its first box size: the model
+re-seeds it at 20 m and 10 m (the drone had finished over the car's end, 5.2 m from its centre), and the finish is at
+3.5 m. (4) After a loss the drone goes back over the last seen point and searches around it, rather than resuming
+the first spiral. (5) The simulated operator now judges the same paused moment the model saw: captured after the
+resume, a drone searching at 5 m/s had moved a metre, enough to move a parked car's narrow box off a right answer.
+(6) The control loop now keeps 10 Hz (it waited a full period after its own work, about 5 Hz). Val's failures:
+the green car in low light never seen (the model answers "none"); `approach-02`'s "topmost red car" is ambiguous
+(another red car peeks in at the top edge; none of the test episodes has this); two targets end under a tree's
+canopy (#119); two moving targets never found by the spiral.
+
 ## 2026-11-14 17:31  D5 suite regenerated: targets clearly visible from the start and from above (#119)
 config: val flights showed spawned targets ending at a tree's edge: seen from the side (the old check counted any
 pixel as seen) but covered by the canopy from straight above, so the drone could find them and never finish over
@@ -640,3 +667,31 @@ start, 10 hidden from above, 5 whose overhead check flight did not settle within
 decision: these are D5's episodes; the val rounds before them used the old set. Test has not been flown.
 notes: the rejection by an unsettled check flight is conservative (it may drop a few valid far targets); it is the
 same rule for every agent.
+
+## 2026-11-14 23:53  D6 training: RL as a fixed third step (owner)
+decision (owner): D6 keeps its order (SFT on expert demonstrations, then DAgger) and adds RL with a success reward
+as a fixed third step rather than only on a plateau; val success is measured after each step, so each step's gain is
+reported (an ablation), and the final test reads the best. Context: recent VLA work reports the largest gains from
+RL with a binary success reward in simulation (SimpleVLA-RL, GRPO: 17.3 to 91.7 on LIBERO-Long from one
+demonstration per task; RIPT-VLA: 4 to 97), provided supervised training already gives some successes; privileged
+simulation experts as data sources are common (survey arXiv 2510.24795). Teachers: the privileged expert and, as a
+variant, the D5 modular agent; grounding data mixed in against forgetting. DroneCATS's benchmark code is still
+unreleased (its 2B model is public).
+
+## 2026-11-15 00:18  D5 test, read once; D5 passes (#113, #114)
+config: `queue_d5_test.sh`: the 80 regenerated test episodes (#119), each flown twice by the final modular agent
+(`feat/d5-agent` at f703cca, plus the setup fix below) and then twice by the untuned direct baseline (#113: base
+Qwen3.5-4B, RGB, one action per simulated second as JSON), nothing changed in between. Scored by
+`scripts/d5_score.py`.
+result: modular agent 82.5% [75.9, 87.6] (132/160): approach 92.5, search 95.0, track 90.0, search + track 52.5;
+day 86.2, low light 78.8; no collisions; median 41.8 s to success; 17.6 model calls, 3.3 operator questions per
+flight; 0.27 s per model answer. Baseline 0.0% [0.0, 2.3] (0/160), median about 10 s per flight (it declares
+finished early); 0.85 s per answer. Paired 132 / 0, McNemar p 3.7e-40, gap 82.5 points.
+decision: D5 passes by #114's rule (at least 25 points above the baseline, p < 0.05). The modular agent with D3 and
+threshold 0.6823 is D5's system.
+notes: 28 misses: 19 out of time (18 of them search + track: a driving target the spiral did not reach), 9 finished
+away from the target (a wrong car or a tracker that slid off). 64 of 80 episodes were won in both flights, 4 in one.
+Test is easier than val (70.0 on the last val round): val's 20 episodes hold more low-light and late-find cases, and
+are too few to estimate well (interval 48-86). The run stopped once, before its 130th agent flight, in the episode
+setup (a retry flew into a tree; #114 comment); the setup was fixed (climb first, reset last) and the run resumed
+from the 129 recorded flights. Not comparable with DroneCATS's numbers: our episodes, and operator help.
