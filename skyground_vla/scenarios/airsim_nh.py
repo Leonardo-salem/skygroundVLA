@@ -8,7 +8,9 @@ the start view could carry the same name, by their extreme in that view; or a ca
 and painted a colour no parked car has, parked by a street or driving along one. The start view is the downward
 camera at START_HEIGHT with the drone facing north: image up is north, image right is east, 90 degrees across.
 Positions are AirSim's NED metres (x north, y east). Val and test take their start points and targets from different
-parts of the map: val west of y = SPLIT_Y, test east of it.
+parts of the map: val west of y = SPLIT_Y, test east of it. D6's training episodes (split "train", #124) come from
+the west, as val's, from a different random stream and without val's parked targets; a drone searching there can
+still see across the line.
 """
 
 import json
@@ -46,7 +48,8 @@ def load_inventory(path: str = INVENTORY) -> dict:
 
 
 def in_split(y: float, split: str) -> bool:
-    return y < SPLIT_Y if split == "val" else y >= SPLIT_Y
+    """Whether an east coordinate belongs to the split's part of the map: test east of SPLIT_Y, val and train west."""
+    return y >= SPLIT_Y if split == "test" else y < SPLIT_Y
 
 
 def in_view(start: tuple, point: tuple, margin: float = 0.0) -> bool:
@@ -128,12 +131,19 @@ def _out_of_view_start(rng, target, split, near, far):
     raise RuntimeError("no start point")
 
 
-def episodes(inventory: dict, split: str, seed: int = 0, per_task: int | None = None) -> list[dict]:
+def episodes(
+    inventory: dict, split: str, seed: int = 0, per_task: int | None = None, exclude: tuple[str, ...] = ()
+) -> list[dict]:
     """Candidate episodes of a split in seed order, per_task (default PER_TASK[split]) per task, lights alternating,
-    approach half on parked cars. scripts/d5_episodes.py keeps the first that pass in the simulator."""
+    approach half on parked cars other than `exclude`. scripts/d5_episodes.py keeps the first that pass in the
+    simulator."""
     rng = random.Random(f"{split}-{seed}")
     cars = [c for c in inventory["cars"]]
-    parked = [c for c in cars if c.get("visible") and colours.clear(c) and in_split(c["y"], split)]
+    parked = [
+        c
+        for c in cars
+        if c.get("visible") and colours.clear(c) and in_split(c["y"], split) and c["name"] not in exclude
+    ]
     out = []
     for task in TASKS:
         for i in range(per_task or PER_TASK[split]):
@@ -276,6 +286,27 @@ def move_target(client, episode: dict, seconds: float) -> None:
     client.simSetObjectPose(
         TARGET, airsim.Pose(airsim.Vector3r(x, y, z), airsim.to_quaternion(0, 0, math.radians(heading))), True
     )
+
+
+MARK = 255
+
+
+def target_mask(client, episode: dict):
+    """The target's pixels in the downward camera now, as a boolean array, from its segmentation ID alone; the
+    synthetic heat is restored after."""
+    import numpy as np
+
+    from skyground_vla.sim import airsim as sim
+
+    name = target_name(client, episode)
+    client.simSetSegmentationObjectID(".*", 0, True)
+    client.simSetSegmentationObjectID(name, MARK, False)
+    time.sleep(0.15)
+    ids = np.asarray(sim.frames(client, ("tir",))["tir"])[:, :, 0]
+    sim.set_heat(client)
+    if episode["target"]["kind"] == "spawned":
+        client.simSetSegmentationObjectID(name, HEAT, False)
+    return ids == MARK
 
 
 def target_name(client, episode: dict) -> str:

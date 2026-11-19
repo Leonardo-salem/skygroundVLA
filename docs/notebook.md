@@ -695,3 +695,39 @@ Test is easier than val (70.0 on the last val round): val's 20 episodes hold mor
 are too few to estimate well (interval 48-86). The run stopped once, before its 130th agent flight, in the episode
 setup (a retry flew into a tree; #114 comment); the setup was fixed (climb first, reset last) and the run resumed
 from the 129 recorded flights. Not comparable with DroneCATS's numbers: our episodes, and operator help.
+
+## 2026-11-19 17:46  D6 expert, action space and training area (#124)
+decision (owner): the first teacher is the privileged expert; the D5 modular agent as a teacher stays the variant.
+The student never sees the target's position; only the student is scored (Learning by Cheating, R2R's shortest-path
+expert do the same).
+decision: words are velocities held for one step of 1 s, not distances. Probe first: AirSim's moveToPosition returned
+from a 5-10 m step at 4-8 m/s and 6-14 degrees of tilt (it does not stop at its goal), and stopping after every step
+averages about 1.3 m/s, too slow to search or to follow a car at 3-5 m/s. Horizontal speed is an eighth of the height
+per second (5 m/s at 40 m, at least 0.5), vertical a quarter (1-3 m/s), ramped at 2.5 m/s^2 for the horizontal and
+the vertical part separately; floor 2.5 m, ceiling 60 m. One decision per second, as the D5 baseline. A tenth word,
+"stop" (brake, hold the height), because a drone following a car that still drives must slow down without descending:
+lower, the words are slower than the car. The velocity labels (forward, right, down at 0.5 m/s, yaw rate at 10
+degrees/s) are recorded at the same steps; 10 Hz set points come later as chunks of one decision.
+decision: the expert acts on what the frame could show: the target's true position while at least 30% of a whole car
+is in the frame or was within the last 5 s; otherwise D5's spiral (a waypoint within 8 m counts as reached), and after
+a loss a new spiral around the last seen point. It decides from where the drone would stop if it braked now: the
+command ramps down and the drone follows it about 0.7 s late (first-order lag: the command's braking distance plus
+0.7 s at the drone's speed). A driving car is followed at the drone's height with the word whose velocity is closest
+to the car's velocity plus 0.5/s times the offset; descent only once it stands.
+decision: training episodes are a `train` split of the suite generated from the west part of the map (val's area),
+from their own random stream, without val's parked targets (Car_139, Car_30); 36 of 6,000 candidates whose start
+strayed up to 7 m onto the test side are dropped. Val stays D5's 20 episodes, test D5's 80. Disclosed with every
+result: val's area is seen in training (val overestimates test); searches fly over the line, so the test area is not
+wholly unseen. The west has no clear-cut white car (test has 4 white-car episodes).
+decision: the recorder runs the simulator at 3x clock (`AIRSIM_CLOCK=3`): the same flight ended the same way (26 vs
+28 steps, finished) in 20 s of wall time instead of about 40. The target's pixels are looked up only when it could be
+in the frame (0.28 s each).
+result: smoke flights, each failure traced. (1) Assuming instant braking, the expert overshot by 6 m and swung from
+side to side until the time ran out (2 of 5 kept). (2) With a 0.7 s lag but the drone's speed in place of the
+command, which runs ahead of it, still 3 m short; fixed (a track flight: straight over the car, finished in 16 s).
+(3) Descending over a driving car lost it; (4) the car's velocity was taken one second back, so at the start it
+looked parked; (5) in search mode it swung around a waypoint it could not stop on. After (1)-(2): 12 of 16 kept.
+The remaining failures are cars that stop under a tree (0 px straight above them, the case D5's suite rejects) and
+moving targets the spiral never reaches; a check from above by a paused teleport did not render the moved car, so
+impossible candidates are flown and dropped (about 75 s of wall time each).
+notes: storage about 0.12 MB per step (RGB JPEG 0.11, thermal PNG 0.014), about 6 MB per kept episode.
