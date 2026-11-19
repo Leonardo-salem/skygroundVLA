@@ -14,7 +14,9 @@ that grow it are in [roadmap.md](roadmap.md).
   (empty when nothing matches). Nothing downstream knows which dataset a sample came from.
 - `skyground_vla/metrics/`: one module per scoring scheme, ported exactly from the benchmark's own code, each with
   hand-made test cases.
-- `prompts.py`: what the model is asked and how its answer is written and parsed (answer formats).
+- `prompts.py`: what the model is asked and how its answer is written and parsed (answer formats). The `action`
+  format (D6) asks one flight step (instruction, height, position from the start, speed, last actions) and is
+  answered with one word.
 - `inference.py`: images to model inputs, batched generation, answers to boxes.
 - `training.py`: pieces of the LoRA loop: micro-batches by image size, inputs with labels on the answer tokens only,
   the loss on the answer window, resumable state.
@@ -51,7 +53,10 @@ that grow it are in [roadmap.md](roadmap.md).
   flies either on the suite's episodes and scores them; `--trace` keeps every control step for diagnosis and for
   `scripts/d5_movie.py`, which replays a flight as a 30 fps video. `agents/expert.py` (D6) is the privileged
   expert: it knows the target's position but acts only on what the frame could show, and labels every step with a
-  word and a velocity; `scripts/d6_record.py` flies it on training episodes and writes the demonstrations.
+  word and a velocity; `scripts/d6_record.py` flies it on training episodes and writes the demonstrations, which
+  `data/d6expert.py` reads as samples for `train.py --answer action`. `agents/vla.py` is the VLA in the loop: the
+  model names one word per step and the drone flies it; `scripts/d6_fly.py` flies it on the suite's episodes in the
+  D5 runner's format, so `scripts/d5_score.py` compares it with D5.
 - `serve.py`: the grounding model behind a local HTTP endpoint (a sentence and images in, boxes and confidence out),
   for simulators and later the deployment side.
 
