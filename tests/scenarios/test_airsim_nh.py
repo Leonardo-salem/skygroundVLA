@@ -82,3 +82,27 @@ def test_image_expression():
     assert nh.image_expression("red", target, [], 10) == "the red car"
     assert nh.image_expression("red", target, [[100, 200, 120, 220]], 10) == "the topmost red car"
     assert nh.image_expression("red", target, [[105, 52, 125, 72]], 10) is None
+
+
+def test_val_and_test_episodes_regenerate_unchanged():
+    # the files are the generator's candidates kept by scripts/d5_episodes.py: a change to the generator that
+    # changes them would change D5's suite
+    import json
+    import os
+
+    inv = nh.load_inventory()
+    folder = os.path.dirname(nh.__file__)
+    for split in ("val", "test"):
+        candidates = {e["id"]: e for e in nh.episodes(inv, split, per_task=6 * nh.PER_TASK[split])}
+        for line in open(os.path.join(folder, f"airsim_nh_{split}.jsonl")):
+            e = json.loads(line)
+            assert candidates[e["id"]] == e
+
+
+def test_train_episodes_come_from_the_west_without_excluded_targets():
+    inv = nh.load_inventory()
+    eps = nh.episodes(inv, "train", per_task=200, exclude=("Car_139", "Car_30"))
+    assert len(eps) == 800
+    assert all(e["target"]["y"] < nh.SPLIT_Y for e in eps)
+    assert not {e["target"].get("name") for e in eps} & {"Car_139", "Car_30"}
+    assert {e["id"] for e in eps}.isdisjoint({e["id"] for e in nh.episodes(inv, "val")})
