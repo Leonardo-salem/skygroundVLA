@@ -81,3 +81,16 @@ again on the way down. The suite's tasks and success rule follow DroneCATS.
 - CSRT (Lukezic et al., CVPR 2017): https://arxiv.org/abs/1611.08461
 - DroneCATS (NAVER Cloud, 2026): https://arxiv.org/abs/2609.01404
 
+
+## Learning to fly from a privileged expert (`agents/expert.py`, `control/actions.py`)
+
+Imitation learning needs demonstrations: states paired with the right action. In a simulator a scripted expert can
+read the true state (where the target is) and act well; the student sees only its camera and learns to copy the
+expert's actions. The expert must act only on what the student could infer, or the student learns to guess. Copying
+alone drifts: a small mistake leads to states the expert never visited. DAgger fixes this by flying the student and
+having the expert label the states it reaches, then retraining on all of it. Our words are velocities held for a step,
+so the expert decides from where the drone would stop if it braked now, including the autopilot's lag.
+
+- Learning by Cheating (Chen et al., CoRL 2019): https://arxiv.org/abs/1912.12294
+- DAgger (Ross, Gordon and Bagnell, AISTATS 2011): https://arxiv.org/abs/1011.0686
+- Room-to-Room, shortest-path expert actions (Anderson et al., CVPR 2018): https://arxiv.org/abs/1711.07280

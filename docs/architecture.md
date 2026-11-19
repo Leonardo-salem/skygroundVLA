@@ -36,17 +36,22 @@ that grow it are in [roadmap.md](roadmap.md).
   DroneCATS-style tasks in AirSimNH (approach, search, track, search + track), the success rule, the episode setup
   in the simulator (spawned and painted targets, driving targets, simulated low light), and the frozen val and test
   episodes (`airsim_nh_{val,test}.jsonl`, chosen by `scripts/d5_episodes.py`) built from an inventory of the world's
-  parked cars (`airsim_nh_cars.json`, from `scripts/d5_inventory.py`). `scenarios/colours.py` names an object's
+  parked cars (`airsim_nh_cars.json`, from `scripts/d5_inventory.py`). D6's training episodes are its `train`
+  split, generated on the fly from the west part of the map, as val's. `scenarios/colours.py` names an object's
   colour from its pixels.
 - `control/`: what turns a box into flight (D5). `control/tracker.py` holds the target between model answers (OpenCV
   CSRT; a box cut by the frame's edge counts as lost), `control/follow.py` turns the tracked box into velocity
   commands through the drone's attitude and height (it undoes the tilt of the body-fixed camera, ramps the commands,
   descends when centred, declares finished low and centred), `control/search.py` the search spiral.
+  `control/actions.py` (D6) is the action space a policy names: nine words, each a velocity held for one decision
+  step and scaled with the height, executed with ramped commands; and the velocity labels on a fixed grid.
 - `agents/`: who decides what the drone does. `agents/modular.py` (D5) asks the grounding model, acts alone above
   the confidence threshold or asks the operator, then tracks, follows and finishes; `agents/direct.py` is the
   untuned baseline where the model names one action per step, the action set D6 will learn. `scripts/d5_fly.py`
   flies either on the suite's episodes and scores them; `--trace` keeps every control step for diagnosis and for
-  `scripts/d5_movie.py`, which replays a flight as a 30 fps video.
+  `scripts/d5_movie.py`, which replays a flight as a 30 fps video. `agents/expert.py` (D6) is the privileged
+  expert: it knows the target's position but acts only on what the frame could show, and labels every step with a
+  word and a velocity; `scripts/d6_record.py` flies it on training episodes and writes the demonstrations.
 - `serve.py`: the grounding model behind a local HTTP endpoint (a sentence and images in, boxes and confidence out),
   for simulators and later the deployment side.
 
