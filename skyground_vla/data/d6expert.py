@@ -3,7 +3,9 @@ frames and what the policy is told (instruction, height, position and speed, its
 word as the answer and the target's box when it is in view (the grounding part of the step).
 
 Episodes go to "dev" when a hash of their id falls in the last tenth (for teacher-forced action accuracy during
-training); the rest are "train". The RGB frames of low-light episodes are darkened when first read, as the drone sees
+training); the rest are "train". DAgger's recordings (#128: the model flew, the expert labelled each state it
+visited) are all "train", so dev stays the same for every round; their history is the model's own words, as in
+flight. The RGB frames of low-light episodes are darkened when first read, as the drone sees
 them in flight (scenarios.airsim_nh.low_light, seeded by the step), and kept next to the originals.
 """
 
@@ -14,7 +16,8 @@ import os
 
 from skyground_vla.data import ROOT
 
-RUNS = ("pilot",)  # recordings under data/d6/expert/
+RUNS = ("expert/pilot",)  # recordings under data/d6/
+DAGGER = ("dagger/r1",)  # DAgger rounds, added to RUNS for the "d6dagger" dataset
 HISTORY = 5  # last actions the policy is told
 DEV_SHARE = 0.1
 
@@ -78,17 +81,18 @@ def episode_samples(folder: str, episode: dict, split: str) -> list[dict]:
                 "light": episode["light"],
             }
         )
-        words.append(s["word"])
+        words.append(s.get("did", s["word"]))
     return out
 
 
-def load(split: str, runs: tuple[str, ...] = RUNS) -> list[dict]:
+def load(split: str, runs: tuple[str, ...] = RUNS, root: str = ROOT) -> list[dict]:
     """Samples of the kept episodes of a split ("train" or "dev") over the given recordings."""
     out = []
     for run in runs:
-        base = os.path.join(ROOT, "d6", "expert", run)
+        base = os.path.join(root, "d6", run)
+        dagger = run.startswith("dagger/")
         for line in open(os.path.join(base, "episodes.jsonl")):
             r = json.loads(line)
-            if r["kept"] and split_of(r["id"]) == split:
+            if r["kept"] and (split == "train" if dagger else split_of(r["id"]) == split):
                 out += episode_samples(os.path.join(base, r["id"]), r["episode"], split)
     return out

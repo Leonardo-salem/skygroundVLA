@@ -169,11 +169,15 @@ def state(client, ground_z: float) -> dict:
     }
 
 
-def fly(client, episode: dict, frames, target_pixels, whole: float, time_limit: float, record=None) -> dict:
+def fly(
+    client, episode: dict, frames, target_pixels, whole: float, time_limit: float, record=None, policy=None
+) -> dict:
     """Fly one episode already set up in the simulator. frames() -> {"rgb", "tir", ...} the downward camera now;
     target_pixels() -> (box or None, pixel count) of the target in the camera now; whole: a car's pixel count from
-    30 m; record(step) gets every step's state, frames and labels before the step is flown. Returns the episode's
-    record: whether it declared finished, its steps and seconds."""
+    30 m; record(step) gets every step's state, frames and labels before the step is flown. With policy(frames,
+    drone) -> word, the policy flies and the expert only labels the states it visits (DAgger): each step records
+    the expert's word and the policy's ("did"), and the flight ends when the policy declares finished. Returns the
+    episode's record: whether it declared finished, its steps and seconds."""
     from skyground_vla.scenarios import airsim_nh as nh
     from skyground_vla.sim import airsim as sim
 
@@ -201,6 +205,7 @@ def fly(client, episode: dict, frames, target_pixels, whole: float, time_limit: 
         box, pixels = None, 0
         if in_reach(drone, target):
             box, pixels = target_pixels()
+        asked = policy(f, drone) if policy else None  # the policy answers about the same moment
         client.simPause(False)
         w, h = f["rgb"].size
         visible = seen(pixels, drone["height"], whole, w * h)
@@ -221,9 +226,12 @@ def fly(client, episode: dict, frames, target_pixels, whole: float, time_limit: 
         moving = target_v if chasing else (0.0, 0.0)
         say = word(drone, goal, chasing, search_height, moving)
         label = velocity(drone, goal, chasing, search_height, moving)
+        did = asked or say
         rec["steps"] += 1
         rec["seen_steps"] += visible
-        rec["words"][say] = rec["words"].get(say, 0) + 1
+        rec["words"][did] = rec["words"].get(did, 0) + 1
+        if policy:
+            rec["agree"] = rec.get("agree", 0) + (did == say)
         if record:
             record(
                 {
@@ -240,11 +248,12 @@ def fly(client, episode: dict, frames, target_pixels, whole: float, time_limit: 
                     "velocity": list(label),
                     "frames": f,
                 }
+                | ({"did": did} if policy else {})
             )
-        if say == "finished":
+        if did == "finished":
             rec["finished"] = True
             client.hoverAsync().join()
             break
-        command = actions.execute(client, actions.setpoint(say, drone["height"]), command, on_tick)
+        command = actions.execute(client, actions.setpoint(did, drone["height"]), command, on_tick)
     rec["seconds"] = round(sim.pose(client)["t"] - t0, 2)
     return rec

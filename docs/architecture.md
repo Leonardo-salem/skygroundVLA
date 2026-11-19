@@ -54,7 +54,9 @@ that grow it are in [roadmap.md](roadmap.md).
   `scripts/d5_movie.py`, which replays a flight as a 30 fps video. `agents/expert.py` (D6) is the privileged
   expert: it knows the target's position but acts only on what the frame could show, and labels every step with a
   word and a velocity; `scripts/d6_record.py` flies it on training episodes and writes the demonstrations, which
-  `data/d6expert.py` reads as samples for `train.py --answer action`. `agents/vla.py` is the VLA in the loop: the
+  `data/d6expert.py` reads as samples for `train.py --answer action`; with `--adapter` the model flies instead and
+  the expert labels every state it visits (DAgger), read with the demonstrations as the `d6dagger` dataset.
+  `agents/vla.py` is the VLA in the loop: the
   model names one word per step and the drone flies it; `scripts/d6_fly.py` flies it on the suite's episodes in the
   D5 runner's format, so `scripts/d5_score.py` compares it with D5.
 - `serve.py`: the grounding model behind a local HTTP endpoint (a sentence and images in, boxes and confidence out),

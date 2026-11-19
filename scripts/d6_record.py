@@ -5,8 +5,13 @@ expert, and kept when the expert succeeds by the suite's rule (#109). A kept epi
 not applied: the darkening, nh.low_light, is applied when the data is read) and synthetic thermal as PNG. Every
 episode tried gets a line in <out>/episodes.jsonl; rerun on the same --out, it goes on from there.
 
+With --adapter, the model flies and the expert labels every state it visits (DAgger, #128): each step records the
+expert's word and the model's ("did"), and every episode is kept, flown well or not.
+
     scripts/airsim.sh AirSimNH && PYTHONPATH=. .venv/bin/python scripts/d6_record.py --per-task 250 \
         --out data/d6/expert/pilot
+    PYTHONPATH=. .venv/bin/python scripts/d6_record.py --adapter runs/d6_sft/last --seed 1 --per-task 50 \
+        --out data/d6/dagger/r1
 """
 
 import argparse
@@ -18,7 +23,7 @@ import time
 
 import numpy as np
 
-from skyground_vla.agents import expert
+from skyground_vla.agents import expert, vla
 from skyground_vla.scenarios import airsim_nh as nh
 from skyground_vla.sim import airsim as sim
 
@@ -46,8 +51,22 @@ def main():
         help="fly the suite's own val episodes instead of training candidates: the expert's ceiling on what the "
         "policy is judged on; nothing is written but the episode records",
     )
+    p.add_argument("--adapter", help="the model flies with this adapter and the expert labels (DAgger)")
+    p.add_argument("--model", default="Qwen/Qwen3.5-4B")
+    p.add_argument("--sensors", nargs="+", default=["rgb", "tir"])
+    p.add_argument("--max-pixels", type=int, default=1_000_000)
     p.add_argument("--out", required=True)
     args = p.parse_args()
+    decide = None
+    if args.adapter:
+        from skyground_vla import inference
+
+        model = inference.load_model(args.model, args.adapter)
+        processor = inference.load_processor(args.model, args.max_pixels)
+
+        def decide(sample):
+            (a,) = inference.predict(model, processor, [sample], 1, 8, "action", 1.0, tuple(args.sensors))
+            return a["pred"]
 
     inventory = nh.load_inventory()
     whole = float(np.median([c["pixels"] for c in inventory["cars"]]))  # a car's pixels from 30 m
@@ -96,23 +115,39 @@ def main():
             box = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1] if len(xs) else None
             return box, int(mask.sum())
 
+        policy, invalid = None, [0]
+        if decide:
+            history = []
+
+            def policy(f, drone, episode=e, history=history, invalid=invalid):
+                f = dict(f)  # the record keeps the frame as rendered: low light is applied when the data is read
+                if episode["light"] == "low":
+                    f["rgb"] = nh.low_light(f["rgb"], seed=len(history) + 1)
+                said = decide(vla.question(episode, f, drone, history))
+                invalid[0] += said is None
+                history.append(said or "stop")
+                return history[-1]
+
         steps = []
         stamp = client.simGetCollisionInfo().time_stamp
-        rec = expert.fly(client, e, frames, target_pixels, whole, nh.TIME_LIMIT_S, steps.append)
+        rec = expert.fly(client, e, frames, target_pixels, whole, nh.TIME_LIMIT_S, steps.append, policy)
         col = client.simGetCollisionInfo()
         collided = bool(col.has_collided and col.time_stamp > stamp)
         pos = client.getMultirotorState().kinematics_estimated.position
         tp = client.simGetObjectPose(nh.target_name(client, e)).position
         drone, target = (pos.x_val, pos.y_val, pos.z_val), (tp.x_val, tp.y_val, tp.z_val)
         ok = nh.success(drone, target, rec["finished"], collided, rec["seconds"])
-        if ok and not args.suite:
+        keep = (ok or bool(decide)) and not args.suite
+        if keep:
             save(os.path.join(args.out, e["id"]), steps)
-        kept[e["task"]] += ok
+        kept[e["task"]] += keep
+        if decide:
+            rec["invalid"] = invalid[0]
         row.update(
             {
                 **rec,
                 "success": ok,
-                "kept": ok,
+                "kept": keep,
                 "collided": collided,
                 "distance_m": round(math.dist(drone, target), 2),
                 "wall_s": round(time.time() - wall, 1),
@@ -120,8 +155,9 @@ def main():
         )
         out.write(json.dumps(row) + "\n")
         out.flush()
+        agree = f"  agrees {rec['agree'] / max(rec['steps'], 1):4.0%}" if decide else ""
         print(
-            f"{e['id']:24s} {'kept  ' if ok else 'failed'} {rec['seconds']:6.1f} s  {rec['steps']:3d} steps  "
+            f"{e['id']:24s} {'success' if ok else 'failed '} {rec['seconds']:6.1f} s  {rec['steps']:3d} steps{agree}  "
             f"distance {row['distance_m']:5.1f} m  wall {row['wall_s']:5.1f} s  kept {dict(kept)}",
             flush=True,
         )
