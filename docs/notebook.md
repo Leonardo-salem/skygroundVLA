@@ -731,3 +731,39 @@ The remaining failures are cars that stop under a tree (0 px straight above them
 moving targets the spiral never reaches; a check from above by a paused teleport did not render the moved car, so
 impossible candidates are flown and dropped (about 75 s of wall time each).
 notes: storage about 0.12 MB per step (RGB JPEG 0.11, thermal PNG 0.014), about 6 MB per kept episode.
+
+## 2026-11-19 19:04  D6 pilot stage 1, end-to-end check, the expert's val ceiling (#125, #126, #127)
+config: stage 1 of #125 (`scripts/d6_record.py --per-task 10`, 3x clock, from main at 8860ce9); then the end-to-end
+check of #125's rule 3 from `feat/d6-sft`: the data reader (`data/d6expert.py`), a training smoke (`scripts/smoke.sh
+d6_sft --dataset d6expert --answer action --sensors rgb tir --eval-splits dev`), the smoke model flown on two val
+episodes (`scripts/d6_fly.py`); then the expert itself on D5's 20 val episodes (`--suite val`), its ceiling on what the
+policy is judged on (no data kept).
+result: stage 1 kept 40 of 55 candidates (approach 10 / 10, search 10 / 16, track 10 / 15, search + track 10 / 14),
+2,153 steps, 43 min of wall time, 275 MB. Words: down 597, forward 484, back 435, left 307, right 284, finished 40,
+stop 6. In search episodes the target is first seen after a median 55 s (8-95 s) and the expert needs about 27 s
+more to finish; the failures are cars that stop where they cannot be seen from above, the spiral not reaching the
+target, and four searches out of time 3.4-4.7 m from the car, still descending. End-to-end check: every step loads
+(dev holds 1 episode, 26 steps: the id hash puts few of 40 episodes there; eval now takes the whole split when it is
+smaller than the limit, it had stopped the first smoke); training smoke loss 0.656 at step 10 to 0.095 at step 30,
+parse 100.0%, dev accuracy 50.0% (26 steps, after 64 samples: no signal), 4.1 s per step at batch 16, 21.6 GB peak;
+the smoke model flew both val episodes without an error (120 decisions each, 0 invalid; "forward" 120 times, 593 m
+away, and "stop" 106 times: no skill, as expected), 0.264 s per decision (RGB + thermal, unmerged adapter). Expert on
+val: 18 / 20 (approach 5 / 5, search 4 / 5, track 5 / 5, search + track 4 / 5); its searches finished at 85, 94, 106
+and 117 s of the 120 s.
+decision: rule 3 passes. The expert is a good teacher (90% on val; the D5 agent's last val round: 70%), but its
+searches end too close to the time limit for a student that will be a little slower: a faster expert is probed on
+the same 20 episodes before stage 2 (8 m/s at 40 m, a fifth of the height per second; 4 m/s vertical); kept if it
+keeps at least 18 / 20 and its searches end clearly earlier, and then stage 1 is recorded again with it so all
+demonstrations come from one expert.
+notes: four videos of stage-1 episodes (one per task, 2x speed, motion-interpolated to 30 fps) in data/guide/d6/.
+
+## 2026-11-19 19:16  D6 words faster: 8 m/s at 40 m, 4 m/s vertical (#124, #125)
+config: the same expert with a fifth of the height per second horizontally (8 m/s at 40 m, at least 0.5) and up to
+4 m/s vertically, on D5's 20 val episodes at 3x clock (`data/runs/d6_expert_val_fast`), against the 5 m/s / 3 m/s
+expert (`data/runs/d6_expert_val`).
+result: 20 / 20 (5 m/s: 18 / 20). Searches end at 34-98 s (85-117 s, one out of time); search + track 5 / 5 (4 / 5);
+approach 13-19 s (16-34 s); track about the same (22-56 s).
+decision: the faster words are D6's action space. The 40 stage-1 episodes of the slower expert are set aside
+(`data/d6/expert/pilot_slow`), so every demonstration comes from one expert; stage 2 records into
+`data/d6/expert/pilot` from scratch. The end-to-end check (#125 rule 3) holds: the data format and the pipeline did
+not change. Rule 1 is applied to the first stage-2 failures as they come.
