@@ -1,0 +1,60 @@
+"""D6's VLA agent (#126): the model alone in the control loop. Every decision step it gets the downward camera's
+frame(s), the instruction, its height, position from the start and speed, and its last actions (the same question as
+the expert's demonstrations, data/d6expert.py), and names one word; the drone flies that word for one step
+(control/actions.py). The simulator is paused while the model answers, as for the D5 agents. An answer that is not a
+word counts as invalid and the drone stops for that step.
+"""
+
+from skyground_vla.control import actions
+
+
+def fly(client, episode: dict, decide, frames, time_limit: float, log=None, trace=None) -> dict:
+    """Fly one episode already set up in the simulator. decide(sample) -> {"word" (None if unparsed), "raw",
+    "seconds"} for a sample {"sensors", "expr", "history", "pose"}; frames() -> {"rgb", "tir", ...} the downward
+    camera now; log(event) gets every decision, trace(t, frames, word) every step. Returns the episode's record, as
+    the D5 agents do."""
+    from skyground_vla.agents import expert
+    from skyground_vla.data import d6expert
+    from skyground_vla.scenarios import airsim_nh as nh
+    from skyground_vla.sim import airsim as sim
+
+    ground_z = episode["target"]["z"]
+    t0 = sim.pose(client)["t"]
+    history, command = [], (0.0, 0.0, 0.0)
+    rec = {"finished": False, "model_calls": 0, "operator_asks": 0, "invalid": 0, "model_s": [], "words": {}}
+
+    def on_tick(now):
+        nh.move_target(client, episode, now - t0)
+
+    while (t := sim.pose(client)["t"] - t0) < time_limit:
+        nh.move_target(client, episode, t)
+        client.simPause(True)  # the model answers about this moment
+        f = frames()
+        drone = expert.state(client, ground_z)
+        sample = {
+            "sensors": f,
+            "expr": episode["instruction"],
+            "history": history[-d6expert.HISTORY :],
+            "pose": d6expert.pose({"drone": drone}, tuple(episode["start"])),
+        }
+        d = decide(sample)
+        client.simPause(False)
+        rec["model_calls"] += 1
+        rec["model_s"].append(d["seconds"])
+        word = d["word"]
+        if word is None:
+            rec["invalid"] += 1
+            word = "stop"
+        rec["words"][word] = rec["words"].get(word, 0) + 1
+        history.append(word)
+        if log:
+            log({"t": round(t, 2), "event": "act", "raw": d["raw"], "word": word})
+        if trace:
+            trace(t, f, word)
+        if word == "finished":
+            rec["finished"] = True
+            client.hoverAsync().join()
+            break
+        command = actions.execute(client, actions.setpoint(word, drone["height"]), command, on_tick)
+    rec["seconds"] = round(sim.pose(client)["t"] - t0, 2)
+    return rec
