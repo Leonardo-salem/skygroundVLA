@@ -151,7 +151,8 @@ def main():
     splits = {}
     for name in args.eval_splits:
         samples = data.load(args.dataset, name)
-        splits[name] = random.Random(0).sample(samples, args.eval_limit) if args.eval_limit else samples
+        n = min(args.eval_limit, len(samples)) if args.eval_limit else 0
+        splits[name] = random.Random(0).sample(samples, n) if n else samples
     rng = random.Random(args.seed)
     steps_per_epoch = len(training.size_batches(train, args.batch_size, random.Random())) // args.grad_accum
     total = args.epochs * steps_per_epoch
