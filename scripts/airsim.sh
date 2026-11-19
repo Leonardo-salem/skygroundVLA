@@ -6,6 +6,7 @@
 #   scripts/airsim.sh AirSimNH          # or Blocks; stop it with: pkill -f 'Binaries/Linux/[A]irSimNH'
 #   scripts/airsim.sh AirSimNH window
 #   scripts/airsim.sh AirSimNH cv
+#   AIRSIM_CLOCK=3 scripts/airsim.sh AirSimNH   # simulated time runs 3x faster than the wall clock (recording)
 # Settings come from scripts/airsim_settings.json (cameras at 640 x 512, the size of the D2 / D3 data), and Unreal's
 # user folder stays on the data volume. Log: data/sim/<world>.log.
 set -euo pipefail
@@ -28,6 +29,10 @@ if [ "${2:-}" = window ]; then
 elif [ "${2:-}" = cv ]; then
     sed 's/"SimMode": "Multirotor"/"SimMode": "ComputerVision"/' "$settings" > data/sim/airsim_settings_cv.json
     settings=$PWD/data/sim/airsim_settings_cv.json
+fi
+if [ -n "${AIRSIM_CLOCK:-}" ]; then
+    sed "s/\"ClockSpeed\": 1.0/\"ClockSpeed\": $AIRSIM_CLOCK/" "$settings" > data/sim/airsim_settings_clock.json
+    settings=$PWD/data/sim/airsim_settings_clock.json
 fi
 nohup "$launcher" "${display[@]}" -nosound -userdir="$PWD/data/sim/userdir" -settings="$settings" \
     > "data/sim/$world.log" 2>&1 &
