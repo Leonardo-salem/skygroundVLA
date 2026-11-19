@@ -27,7 +27,50 @@ THERMOGROUND = {
     2: f'{TWO_IMAGES} Locate the object described by: "{{expr}}". The bounding box refers to image 1. Reply with only '
     "the bounding box as JSON.",
 }
-ANSWERS = (*REPLY, "thermoground")
+ANSWERS = (*REPLY, "thermoground", "action")
+
+# D6: one flight action per step (#127). The policy is told its height, its position from the start and its speed,
+# because the words are speeds scaled with the height and the search pattern depends on where it is; it answers one
+# word, the shortest answer (a JSON object would cost about five tokens more per step).
+FLY = "You fly a drone. Its camera looks straight down; the top of the image is the drone's front."
+FLY_TWO_IMAGES = "Image 1 is an RGB image and image 2 is a thermal infrared image of the same view."
+FLY_ASK = (
+    "Instruction: {instruction}\n"
+    "Height: {height:.0f} m above the ground. Position: {forward:.0f} m forward and {right:.0f} m right of the start. "
+    "Speed: {sf:.1f} m/s forward, {sr:.1f} m/s right, {sd:.1f} m/s down.\n"
+    "Last actions: {history}.\n"
+    "Reply with one action: {words}."
+)
+
+
+def fly_messages(sample: dict, n_images: int = 1) -> list[dict]:
+    """The D6 question for one step: sample["expr"] the instruction, sample["pose"] (height, forward, right, speed)
+    and sample["history"] the last actions."""
+    from skyground_vla.control.actions import WORDS
+
+    p = sample["pose"]
+    sf, sr, sd = p["speed"]
+    ask = FLY_ASK.format(
+        instruction=sample["expr"],
+        height=p["height"],
+        forward=p["forward"] + 0.0,
+        right=p["right"] + 0.0,
+        sf=sf + 0.0,
+        sr=sr + 0.0,
+        sd=sd + 0.0,
+        history=", ".join(sample["history"]) or "none",
+        words=", ".join(WORDS[:-1]) + " or " + WORDS[-1],
+    )
+    text = "\n".join([FLY, ask] if n_images == 1 else [FLY, FLY_TWO_IMAGES, ask])
+    return [{"role": "user", "content": [{"type": "image"}] * n_images + [{"type": "text", "text": text}]}]
+
+
+def parse_word(text: str) -> str | None:
+    """The action word of an answer, None unless it is exactly one of the action words (counted as wrong)."""
+    from skyground_vla.control.actions import WORDS
+
+    word = text.strip().strip(".").lower().replace(" ", "_")
+    return word if word in WORDS else None
 
 
 def messages(expr: str, n_images: int = 1, answer: str = "json") -> list[dict]:

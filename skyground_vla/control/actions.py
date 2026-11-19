@@ -6,8 +6,9 @@ following a car that is still driving needs to slow down without descending (des
 A word is a speed rather than a distance: AirSim's moveToPosition does not stop at its goal (a 5 m step returned at
 4 m/s and 9-14 degrees of tilt), and stopping after every step averages about 1.3 m/s, too slow to search or to
 follow a driving car. Horizontal speed scales with the height above the ground, so one step moves the downward
-picture by the same share at any height (5 m/s at 40 m: a sixteenth of the view across); vertical speed scales the
-same way, capped. Commands ramp at ACCEL, as D5's follow controller does, which keeps the tilt and the jumps of the
+picture by the same share at any height (8 m/s at 40 m: a tenth of the view across); vertical speed scales the same
+way, capped. At 5 m/s and 3 m/s the expert's searches ended at 85-117 s of the suite's 120 (#125): too close for a
+student. Commands ramp at ACCEL, as D5's follow controller does, which keeps the tilt and the jumps of the
 picture small. Velocities are in the drone's heading frame (forward, right, down) in m/s, as AirSim's
 moveByVelocityBodyFrame takes them; yaw rate in degrees per second, clockwise.
 """
@@ -19,10 +20,10 @@ WORDS = ("forward", "back", "left", "right", "up", "down", "yaw_left", "yaw_righ
 STEP_S = 1.0  # simulated seconds per decision
 CONTROL_HZ = 10.0  # set point updates within a step
 ACCEL = 2.5  # m/s^2: about 14 degrees of tilt
-SPEED_SHARE = 1 / 8  # horizontal m/s per metre of height
+SPEED_SHARE = 1 / 5  # horizontal m/s per metre of height
 CLIMB_SHARE = 1 / 4  # vertical m/s per metre of height
-MIN_SPEED, MAX_SPEED = 0.5, 5.0
-MIN_CLIMB, MAX_CLIMB = 1.0, 3.0
+MIN_SPEED, MAX_SPEED = 0.5, 8.0
+MIN_CLIMB, MAX_CLIMB = 1.0, 4.0
 TURN_RATE = 30.0  # degrees per second
 FLOOR = 2.5  # metres above the ground: never lower
 CEILING = 60.0  # metres above the ground: never higher

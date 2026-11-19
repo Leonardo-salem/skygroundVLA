@@ -32,12 +32,38 @@ def logged_eval_steps(out):
     return {e["step"] for e in map(json.loads, open(path)) if "eval" in e}
 
 
-def evaluate(model, processor, splits, out, step, epoch, batch_size, scale, sensors):
+def evaluate_actions(model, processor, samples, batch_size, scale, sensors) -> tuple[list[dict], dict]:
+    """Teacher-forced action accuracy: the share of steps where the model names the expert's word, overall and per
+    word, and the parse rate."""
+    answers = inference.predict(model, processor, samples, batch_size, 8, "action", scale, sensors)
+    rows = [
+        {k: v for k, v in s.items() if k != "sensors"} | a | {"right": a["pred"] == s["word"]}
+        for s, a in zip(samples, answers, strict=True)
+    ]
+    per_word = {}
+    for r in rows:
+        per_word.setdefault(r["word"], []).append(r["right"])
+    score = {
+        "n": len(rows),
+        "accuracy": round(100 * sum(r["right"] for r in rows) / len(rows), 2),
+        "parse": round(100 * sum(r["pred"] is not None for r in rows) / len(rows), 2),
+        "per_word": {w: round(100 * sum(v) / len(v), 1) for w, v in sorted(per_word.items())},
+    }
+    return rows, score
+
+
+def evaluate(model, processor, splits, out, step, epoch, batch_size, scale, sensors, answer="plain"):
     model.eval()
     start = time.time()
     entry = {"step": step, "epoch": round(epoch, 3), "eval": {}}
     with torch.autocast("cuda", dtype=torch.bfloat16), disable_input_dtype_casting(model):
         for name, samples in splits.items():
+            if answer == "action":
+                rows, entry["eval"][name] = evaluate_actions(model, processor, samples, batch_size, scale, sensors)
+                with open(os.path.join(out, f"{name}-step{step}.jsonl"), "w") as f:
+                    for r in rows:
+                        f.write(json.dumps(r) + "\n")
+                continue
             answers = inference.predict(model, processor, samples, batch_size, 1024, "plain", scale, sensors)
             rows = [
                 {**s, **a, **refdrone.expression(a["pred"], s["targets"])}
@@ -58,9 +84,10 @@ def evaluate(model, processor, splits, out, step, epoch, batch_size, scale, sens
 
 
 def main():
-    p = argparse.ArgumentParser(description="LoRA fine-tuning on one dataset with plain box answers.")
+    p = argparse.ArgumentParser(description="LoRA fine-tuning on one dataset with plain box or action answers.")
     p.add_argument("--model", default="Qwen/Qwen3.5-4B")
-    p.add_argument("--dataset", choices=["refdrone", "dvref", "m3ot"], default="refdrone")
+    p.add_argument("--dataset", choices=["refdrone", "dvref", "m3ot", "d6expert"], default="refdrone")
+    p.add_argument("--answer", choices=["plain", "action"], default="plain", help="action: D6's one word per step")
     p.add_argument("--init-adapter", help="start from this adapter's LoRA weights (same rank and target modules)")
     p.add_argument(
         "--sensors", nargs="+", default=["rgb"], help="images per sample, in order; boxes refer to the first"
@@ -124,7 +151,8 @@ def main():
     splits = {}
     for name in args.eval_splits:
         samples = data.load(args.dataset, name)
-        splits[name] = random.Random(0).sample(samples, args.eval_limit) if args.eval_limit else samples
+        n = min(args.eval_limit, len(samples)) if args.eval_limit else 0
+        splits[name] = random.Random(0).sample(samples, n) if n else samples
     rng = random.Random(args.seed)
     steps_per_epoch = len(training.size_batches(train, args.batch_size, random.Random())) // args.grad_accum
     total = args.epochs * steps_per_epoch
@@ -171,6 +199,7 @@ def main():
                 args.eval_batch_size,
                 args.scale,
                 tuple(args.sensors),
+                args.answer,
             )
     torch.cuda.reset_peak_memory_stats()
     while step < stop:
@@ -178,7 +207,13 @@ def main():
         loader = DataLoader(
             train,
             batch_sampler=batches[skip:],
-            collate_fn=partial(training.collate, processor=processor, scale=args.scale, sensors=tuple(args.sensors)),
+            collate_fn=partial(
+                training.collate,
+                processor=processor,
+                scale=args.scale,
+                sensors=tuple(args.sensors),
+                answer_format=args.answer,
+            ),
             num_workers=6,
         )
         pos, skip = skip, 0
@@ -230,6 +265,7 @@ def main():
                     args.eval_batch_size,
                     args.scale,
                     tuple(args.sensors),
+                    args.answer,
                 )
             if save or evaluate_now:
                 t0 = time.time()  # keep checkpoint and eval time out of s_per_step

@@ -40,6 +40,12 @@ def main():
     p.add_argument("--per-task", type=int, default=250, help="kept episodes per task")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--ids", nargs="*", help="only these candidate ids")
+    p.add_argument(
+        "--suite",
+        choices=["val"],
+        help="fly the suite's own val episodes instead of training candidates: the expert's ceiling on what the "
+        "policy is judged on; nothing is written but the episode records",
+    )
     p.add_argument("--out", required=True)
     args = p.parse_args()
 
@@ -52,6 +58,8 @@ def main():
     # the generator lets approach and track starts stray up to 10 m from a street point: none on the test side
     candidates = [e for e in candidates if nh.in_split(e["start"][1], "train")]
     candidates.sort(key=lambda e: (int(e["id"].rsplit("-", 1)[1]), nh.TASKS.index(e["task"])))
+    if args.suite:
+        candidates = [json.loads(line) for line in open(os.path.join(folder, f"airsim_nh_{args.suite}.jsonl"))]
     if args.ids:
         candidates = [e for e in candidates if e["id"] in set(args.ids)]
 
@@ -67,9 +75,9 @@ def main():
         return sim.frames(client, ("rgb", "tir"))
 
     for e in candidates:
-        if e["id"] in tried or kept[e["task"]] >= args.per_task:
+        if e["id"] in tried or (not args.suite and kept[e["task"]] >= args.per_task):
             continue
-        if all(kept[t] >= args.per_task for t in nh.TASKS):
+        if not args.suite and all(kept[t] >= args.per_task for t in nh.TASKS):
             break
         wall = time.time()
         row = {"id": e["id"], "task": e["task"], "light": e["light"], "episode": e}
@@ -97,9 +105,9 @@ def main():
         tp = client.simGetObjectPose(nh.target_name(client, e)).position
         drone, target = (pos.x_val, pos.y_val, pos.z_val), (tp.x_val, tp.y_val, tp.z_val)
         ok = nh.success(drone, target, rec["finished"], collided, rec["seconds"])
-        if ok:
+        if ok and not args.suite:
             save(os.path.join(args.out, e["id"]), steps)
-            kept[e["task"]] += 1
+        kept[e["task"]] += ok
         row.update(
             {
                 **rec,

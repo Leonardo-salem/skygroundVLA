@@ -34,4 +34,8 @@ def load(name: str, split: str) -> list[dict]:
         from skyground_vla.data import d5probe
 
         return d5probe.load(split)
+    if name == "d6expert":
+        from skyground_vla.data import d6expert
+
+        return d6expert.load(split)
     raise ValueError(f"unknown dataset: {name}")
