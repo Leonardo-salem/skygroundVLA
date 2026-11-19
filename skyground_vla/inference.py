@@ -58,8 +58,12 @@ def rescale(image: Image.Image, scale: float) -> Image.Image:
 
 
 def prompt_text(processor, sample: dict, n_images: int, answer: str = "json") -> str:
+    if answer == "action":
+        msgs = prompts.fly_messages(sample, n_images)
+    else:
+        msgs = prompts.messages(sample["expr"], n_images, answer)
     return processor.apply_chat_template(
-        prompts.messages(sample["expr"], n_images, answer),
+        msgs,
         tokenize=False,
         add_generation_prompt=True,
         enable_thinking=False,
@@ -77,7 +81,8 @@ def predict(
     scale: float = 1.0,
     sensors: tuple = ("rgb",),
 ) -> list[dict]:
-    """Greedy answer per sample: raw text, boxes in original pixels (None if unparsed), token counts, and the
+    """Greedy answer per sample: raw text, boxes in original pixels (an action word for "action"; None if unparsed),
+    token counts, and the
     log-probability of each answer token, the closing one included when the answer ended before the limit."""
     # The config's only eos is <|endoftext|>; without <|im_end|> a model can run on into a made-up new turn.
     eos = processor.tokenizer.convert_tokens_to_ids(["<|im_end|>", "<|endoftext|>"])
@@ -108,7 +113,7 @@ def predict(
         vis = (inputs["image_grid_thw"].prod(-1) // 4).view(len(batch), -1).sum(-1)
         steps = torch.stack(logprobs.steps, 1).tolist()
         for (w, h), text, n, v, lp in zip(sizes, answers, n_new.tolist(), vis.tolist(), steps, strict=True):
-            pred = prompts.boxes_in_pixels(text, answer, w, h)
+            pred = prompts.parse_word(text) if answer == "action" else prompts.boxes_in_pixels(text, answer, w, h)
             lp = [round(x, 4) for x in lp[: min(n + 1, len(lp))]]
             out.append({"raw": text, "pred": pred, "new_tokens": n, "vis_tokens": v, "token_logprobs": lp})
     return out

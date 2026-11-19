@@ -32,8 +32,11 @@ def size_batches(samples: list[dict], batch_size: int, rng: random.Random) -> li
     return batches
 
 
-def collate(batch: list[dict], processor, scale: float = 1.0, sensors: tuple = ("rgb",)) -> dict:
-    """Prompt + plain answer per sample, labels on the answer tokens only; images resized by scale per side."""
+def collate(
+    batch: list[dict], processor, scale: float = 1.0, sensors: tuple = ("rgb",), answer_format: str = "plain"
+) -> dict:
+    """Prompt + answer per sample (plain boxes, or the sample's action word for "action"), labels on the answer tokens
+    only; images resized by scale per side."""
     texts, images, answers = [], [], []
     for s in batch:
         ims = inference.load_images(s, sensors)
@@ -41,8 +44,9 @@ def collate(batch: list[dict], processor, scale: float = 1.0, sensors: tuple = (
         w, h = ims[0].size
         if scale != 1.0:
             ims = [inference.rescale(im, scale) for im in ims]
-        answer = prompts.answer_text(s["targets"], w, h) + "<|im_end|>"
-        texts.append(inference.prompt_text(processor, s, len(ims), "plain") + answer)
+        text = s["word"] if answer_format == "action" else prompts.answer_text(s["targets"], w, h)
+        answer = text + "<|im_end|>"
+        texts.append(inference.prompt_text(processor, s, len(ims), answer_format) + answer)
         answers.append(processor.tokenizer(answer, add_special_tokens=False)["input_ids"])
         images += ims
     inputs = processor(text=texts, images=images, padding=True, return_tensors="pt")

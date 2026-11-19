@@ -114,3 +114,38 @@ def test_thermoground_prompts_match_phase1():
     assert prompts.boxes_in_pixels('{"bbox_2d": [100, 200, 300, 400]}', "thermoground", 1000, 500) == [
         [100, 100, 300, 200]
     ]
+
+
+def test_fly_question_holds_instruction_pose_and_history():
+    sample = {
+        "expr": "Fly to the green car and stop right above it.",
+        "history": ["forward", "stop"],
+        "pose": {"height": 39.6, "forward": -12.4, "right": 30.2, "speed": (4.94, -0.04, 0.0)},
+    }
+    (msg,) = prompts.fly_messages(sample, 2)
+    assert [c["type"] for c in msg["content"]] == ["image", "image", "text"]
+    text = msg["content"][-1]["text"]
+    assert "Instruction: Fly to the green car and stop right above it." in text
+    assert "Height: 40 m above the ground. Position: -12 m forward and 30 m right of the start." in text
+    assert "Speed: 4.9 m/s forward, -0.0 m/s right, 0.0 m/s down." in text
+    assert "Last actions: forward, stop." in text
+    assert text.endswith("stop or finished.")
+    assert prompts.TWO_IMAGES not in text and prompts.FLY_TWO_IMAGES in text
+    (one,) = prompts.fly_messages({**sample, "history": []}, 1)
+    assert "Last actions: none." in one["content"][-1]["text"]
+
+
+@pytest.mark.parametrize(
+    "text, word",
+    [
+        ("forward", "forward"),
+        (" Down.\n", "down"),
+        ("yaw left", "yaw_left"),
+        ("finished", "finished"),
+        ("forward, then down", None),
+        ('{"action": "forward"}', None),
+        ("", None),
+    ],
+)
+def test_parse_word(text, word):
+    assert prompts.parse_word(text) == word
