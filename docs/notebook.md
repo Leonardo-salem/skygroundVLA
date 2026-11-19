@@ -781,3 +781,20 @@ word in dev; (2) the SFT result is the last checkpoint, flown on val and compare
 McNemar); (3) DAgger (#128) follows whatever val gives: SFT's number is its own step in the D6 table.
 notes: the whole chain (stage 2, smoke, the run with rule 1 at step 800, both val rounds, scoring) runs from main at
 ea04370 as one detached queue.
+
+## 2026-11-19 21:49  D6 DAgger round 1: config and decision rules (#128)
+config: after SFT's val flights (#127), its last checkpoint flies new training episodes (`scripts/d6_record.py
+--adapter runs/d6_sft/last --seed 1 --per-task 50 --out data/d6/dagger/r1`: 200 episodes of the train split from a
+seed the demonstrations did not use, tasks interleaved, 3x clock, the model answering with the simulator paused)
+while the expert labels every state it visits; every episode is kept, flown well or not, and the model's own words
+are its history, as in flight. Training continues from the SFT adapter (`--init-adapter runs/d6_sft/last`) for one
+epoch over the demonstrations plus round 1 (dataset `d6dagger`; dev stays the demonstrations' dev), the recipe
+otherwise unchanged. Then the val flights as for SFT (D5's 20 val episodes twice, real-time clock), paired with SFT's
+40 flights.
+decision rules (set before the run): (1) round 1's val number is D6's "+ DAgger" step, whatever it is; (2) a second
+round (seed 2, 200 episodes flown by the round-1 model, training from its adapter over all the data) runs only if
+round 1 raised val success by at least 5 points over SFT; at most three rounds; (3) otherwise RL (#129) starts from
+the better of SFT and the last DAgger round by val success, a tie going to the later round.
+notes: every DAgger episode logs the share of steps where the model named the expert's word ("agrees"): accuracy on
+the model's own states, the number DAgger is meant to raise. Expected cost: about 5 h of flying, 4.5 h of training,
+1.5 h of val flights.

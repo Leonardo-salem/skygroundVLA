@@ -86,7 +86,7 @@ def evaluate(model, processor, splits, out, step, epoch, batch_size, scale, sens
 def main():
     p = argparse.ArgumentParser(description="LoRA fine-tuning on one dataset with plain box or action answers.")
     p.add_argument("--model", default="Qwen/Qwen3.5-4B")
-    p.add_argument("--dataset", choices=["refdrone", "dvref", "m3ot", "d6expert"], default="refdrone")
+    p.add_argument("--dataset", choices=["refdrone", "dvref", "m3ot", "d6expert", "d6dagger"], default="refdrone")
     p.add_argument("--answer", choices=["plain", "action"], default="plain", help="action: D6's one word per step")
     p.add_argument("--init-adapter", help="start from this adapter's LoRA weights (same rank and target modules)")
     p.add_argument(
