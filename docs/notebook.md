@@ -767,3 +767,17 @@ decision: the faster words are D6's action space. The 40 stage-1 episodes of the
 (`data/d6/expert/pilot_slow`), so every demonstration comes from one expert; stage 2 records into
 `data/d6/expert/pilot` from scratch. The end-to-end check (#125 rule 3) holds: the data format and the pipeline did
 not change. Rule 1 is applied to the first stage-2 failures as they come.
+
+## 2026-11-19 19:19  D6 SFT on the expert pilot: config and decision rules (#127)
+config: `runs/d6_sft.sh` after stage 2 of #125 (about 1,000 kept episodes of the faster expert, about 40,000
+steps): Qwen3.5-4B + LoRA, thermoground's recipe (r 16, alpha 32, dropout 0.05, the LLM's 248 linear projections,
+lr 1e-4 cosine, 3% warmup, batch 16, 2 epochs, bf16, loss on the answer only); RGB (simulated low light where the
+episode is low light) + synthetic thermal, the action question (instruction, height, position from the start, speed,
+last five words), one word as the answer. Smoke first on the new data. Teacher-forced dev accuracy (per word) and
+parse rate every 400 steps. Then the last checkpoint flown on D5's 20 val episodes twice each at real-time clock,
+against the untuned base model with the same action execution on the same 40 flights.
+decision rules (set before the run): (1) stop at step 800 if dev accuracy is not above always naming the most common
+word in dev; (2) the SFT result is the last checkpoint, flown on val and compared with the base model (paired
+McNemar); (3) DAgger (#128) follows whatever val gives: SFT's number is its own step in the D6 table.
+notes: the whole chain (stage 2, smoke, the run with rule 1 at step 800, both val rounds, scoring) runs from main at
+ea04370 as one detached queue.
