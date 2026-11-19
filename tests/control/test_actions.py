@@ -4,20 +4,20 @@ from skyground_vla.control import actions
 
 
 def test_speeds_scale_with_height_within_bounds():
-    assert actions.speeds(40.0) == (5.0, 3.0)
-    assert actions.speeds(16.0) == (2.0, 3.0)
-    assert actions.speeds(8.0) == (1.0, 2.0)
+    assert actions.speeds(40.0) == (8.0, 4.0)
+    assert actions.speeds(16.0) == pytest.approx((3.2, 4.0))
+    assert actions.speeds(8.0) == pytest.approx((1.6, 2.0))
     assert actions.speeds(2.0) == (actions.MIN_SPEED, actions.MIN_CLIMB)
     assert actions.speeds(100.0) == (actions.MAX_SPEED, actions.MAX_CLIMB)
 
 
 def test_setpoint_of_each_word():
-    assert actions.setpoint("forward", 40.0) == (5.0, 0.0, 0.0, 0.0)
-    assert actions.setpoint("back", 40.0) == (-5.0, 0.0, 0.0, 0.0)
-    assert actions.setpoint("right", 8.0) == (0.0, 1.0, 0.0, 0.0)
-    assert actions.setpoint("left", 8.0) == (0.0, -1.0, 0.0, 0.0)
-    assert actions.setpoint("down", 40.0) == (0.0, 0.0, 3.0, 0.0)
-    assert actions.setpoint("up", 40.0) == (0.0, 0.0, -3.0, 0.0)
+    assert actions.setpoint("forward", 40.0) == (8.0, 0.0, 0.0, 0.0)
+    assert actions.setpoint("back", 40.0) == (-8.0, 0.0, 0.0, 0.0)
+    assert actions.setpoint("right", 10.0) == (0.0, 2.0, 0.0, 0.0)
+    assert actions.setpoint("left", 10.0) == (0.0, -2.0, 0.0, 0.0)
+    assert actions.setpoint("down", 40.0) == (0.0, 0.0, 4.0, 0.0)
+    assert actions.setpoint("up", 40.0) == (0.0, 0.0, -4.0, 0.0)
     assert actions.setpoint("yaw_right", 40.0) == (0.0, 0.0, 0.0, actions.TURN_RATE)
     assert actions.setpoint("yaw_left", 40.0) == (0.0, 0.0, 0.0, -actions.TURN_RATE)
     assert actions.setpoint("finished", 40.0) == (0.0, 0.0, 0.0, 0.0)

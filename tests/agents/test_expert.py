@@ -37,7 +37,7 @@ def test_descends_over_the_target_and_finishes_low():
 
 def test_brakes_before_reaching_the_target_when_fast():
     # at 5 m/s braking now stops 8.5 m on (0.7 s lag, then the ramp down): a target 4 m ahead would be passed by
-    # 4.5 m, more than half a step (2.5 m), so it reverses
+    # 4.5 m, more than half a step (4 m at 40 m), so it reverses
     assert expert.word(drone(vn=5.0, cn=5.0, ce=0.0), (4.0, 0.0), True, 40.0) == "back"
     # 8 m ahead at 5 m/s: braking now ends within half a step
     assert expert.word(drone(vn=5.0, cn=5.0, ce=0.0), (8.0, 0.0), True, 40.0) == "down"
@@ -55,14 +55,14 @@ def test_search_climbs_first_then_heads_for_the_waypoint():
 
 def test_velocity_labels():
     # far: full speed for the height, towards the target
-    assert expert.velocity(drone(), (20.0, 0.0), True, 40.0) == (5.0, 0.0, 0.0, 0.0)
+    assert expert.velocity(drone(), (20.0, 0.0), True, 40.0) == (8.0, 0.0, 0.0, 0.0)
     # near: proportional, and descending once within tolerance
-    assert expert.velocity(drone(), (2.0, 0.0), True, 40.0) == (1.0, 0.0, 3.0, 0.0)
+    assert expert.velocity(drone(), (2.0, 0.0), True, 40.0) == (1.0, 0.0, 4.0, 0.0)
     # low over the target: no descent below the finish height
     assert expert.velocity(drone(height=4.0), (0.0, 0.0), True, 40.0) == (0.0, 0.0, 0.0, 0.0)
     # search: full speed to the waypoint; climb first when low
-    assert expert.velocity(drone(), (0.0, -50.0), False, 40.0) == (0.0, -5.0, 0.0, 0.0)
-    assert expert.velocity(drone(height=20.0), (0.0, -50.0), False, 40.0) == (0.0, 0.0, -3.0, 0.0)
+    assert expert.velocity(drone(), (0.0, -50.0), False, 40.0) == (0.0, -8.0, 0.0, 0.0)
+    assert expert.velocity(drone(height=20.0), (0.0, -50.0), False, 40.0) == (0.0, 0.0, -4.0, 0.0)
 
 
 def test_seen_needs_a_share_of_a_whole_car():
@@ -82,15 +82,15 @@ def test_in_reach():
 
 
 def test_follows_a_driving_target_at_height_without_descending():
-    car = (4.0, 0.0)  # driving north at 4 m/s
+    car = (5.0, 0.0)  # driving north at 5 m/s
     # right above it: keep pace, never descend
     assert expert.word(drone(), (0.0, 0.0), True, 40.0, car) == "forward"
     # well ahead of it: stop and let it come
-    assert expert.word(drone(), (-8.0, 0.0), True, 40.0, car) == "stop"
-    # behind and to the right of it: the larger need wins
-    assert expert.word(drone(), (2.0, 12.0), True, 40.0, car) == "right"
+    assert expert.word(drone(), (-10.0, 0.0), True, 40.0, car) == "stop"
+    # well to its left: catching up sideways matters more than keeping pace
+    assert expert.word(drone(), (0.0, 14.0), True, 40.0, car) == "right"
     # labels follow the car's velocity and hold the height
-    assert expert.velocity(drone(), (0.0, 0.0), True, 40.0, car) == (4.0, 0.0, 0.0, 0.0)
+    assert expert.velocity(drone(), (0.0, 0.0), True, 40.0, car) == (5.0, 0.0, 0.0, 0.0)
     # once it stands still, the usual descent
     assert expert.word(drone(), (0.5, 0.0), True, 40.0, (0.0, 0.0)) == "down"
 
