@@ -828,3 +828,22 @@ decision (owner): an early stop, set before any result after step 400. The run g
 dev evaluation at the end of each; from step 1600 on it stops when dev accuracy is not at least 1 point above the best
 earlier evaluation. The SFT model is the checkpoint with the best dev accuracy (the earlier on a tie), replacing rule
 2's last checkpoint; it is flown on val and DAgger (#128) starts from it.
+
+## 2026-11-20 18:22  D6 SFT result: 67.5% val success (#127, #126)
+config: SFT (#127) stopped by the owner at step ~3490 of 4,856 (dev gains had shrunk to about a point per 800 steps);
+the SFT model is the step-3200 checkpoint, the best evaluated. Flown on D5's 20 val episodes twice at real-time
+clock (`scripts/d6_fly.py --split val --flights 2`), then the untuned base model on the same 40 flights with the same
+action execution; scored with `scripts/d5_score.py` (`data/runs/d6_val/score.txt`).
+result: dev accuracy by step 82.33 / 85.54 / 88.83 / 89.87 / 90.98 (400 / 800 / 1600 / 2400 / 3200). Val success
+SFT 27 / 40 = 67.5% [52.0, 79.9] (approach 6 / 10, search 8 / 10, track 5 / 10, search + track 8 / 10; day 15 / 24,
+low light 12 / 16), base 0 / 40; paired 27 / 0, exact McNemar p 1.5e-8. SFT: 0 collisions, 0 invalid answers in
+2,383 calls, median 30.2 s to success, 0.255 s per answer. Base: 301 invalid answers in 1,328 calls; it mostly says
+"right" and "finished" within seconds. SFT failures: 4 flights repeat one word for the whole 120 s (val-approach-01
+"back" / "forward" x103, val-search-04 "forward" x114 twice) and fly hundreds of metres away, a fifth nearly so
+(val-search_track-00); 4 track flights loop on "stop" / "forward" / "back" 8.6-71.5 m from the car; 4 declare
+finished too far away (6.2, 7.8, 24.2, 49.6 m).
+decision: SFT's val number is 67.5%, D6's first step. DAgger round 1 (#128) starts from the step-3200 checkpoint
+as pre-registered. The repeated-word flights look like the copycat failure of conditioning on the model's own last
+five words (not yet checked against the frames); DAgger labels exactly those states. For reference only, DroneCATS
+reports 31.2% for NAVER's fine-tuned 2B and 64.4% for its best model on its own, unreleased benchmark; ours are D5's
+val episodes with the same success rule, so the numbers are not the same test.
