@@ -819,3 +819,12 @@ and SFT (#127) starts on it.
 SFT's first dev evaluation (#127, step 400) took 737 s for the 5,230 dev steps, so evaluating every 400 steps costs
 about 2.5 h of a 7.8 h run. Dev accuracy decides nothing in #128 (its rules read val flights), so DAgger round 1
 evaluates every 800 steps instead (about 4 evaluations), on the whole dev split as SFT does.
+
+## 2026-11-20 12:49  D6 SFT resumed after the VM stopped; early stop on dev accuracy (#127)
+The VM was hibernated at about 08:48 UTC (no balance), at step ~730; the run continued from its step-600 checkpoint
+at 12:35 UTC from main at c3e49b8 (#138 and #140 add DAgger and docs only). Step 400: dev accuracy 82.3% vs 28.5% for
+always "down"; one evaluation of the 5,230 dev steps takes 737 s, so later evaluations run every 800 steps.
+decision (owner): an early stop, set before any result after step 400. The run goes on in 800-step segments with a
+dev evaluation at the end of each; from step 1600 on it stops when dev accuracy is not at least 1 point above the best
+earlier evaluation. The SFT model is the checkpoint with the best dev accuracy (the earlier on a tie), replacing rule
+2's last checkpoint; it is flown on val and DAgger (#128) starts from it.
