@@ -798,3 +798,19 @@ the better of SFT and the last DAgger round by val success, a tie going to the l
 notes: every DAgger episode logs the share of steps where the model named the expert's word ("agrees"): accuracy on
 the model's own states, the number DAgger is meant to raise. Expected cost: about 5 h of flying, 4.5 h of training,
 1.5 h of val flights.
+
+## 2026-11-20 07:50  D6 pilot stage 2: 1,000 expert episodes (#125)
+config: stage 2 of #125 with the faster words (`scripts/d6_record.py --per-task 250 --out data/d6/expert/pilot`, 3x
+clock, from main at ea04370), 2026-11-19 19:18 to 2026-11-20 07:48 UTC (12.5 h).
+result: 1,000 of 1,207 candidates kept (82.9%), 44,077 steps, 5.9 GB: approach 250 / 267 (day 136 / 136, low light
+114 / 131), search 250 / 283, track 250 / 313, search + track 250 / 344; mean steps per kept episode 18.2 / 55.0 /
+40.9 / 62.2. Words: down 28.4%, back 20.5%, forward 18.6%, left 15.4%, right 10.6%, stop 4.1%, finished 2.3%, up
+0.1%; the expert never yaws. Every failure is a time-out (0 collisions, 0 finished too far away); 74 targets never
+seen, 133 seen but not reached in 120 s. Failure rate by where the car starts: east end of y = -126 39%, under the
+trees at x = 77-83 47%, the tree-lined x = -125 / -131 roads 23%, the rest of y = -126 14%, elsewhere 9%. Approach
+fails only in low light because low-light approach targets are spawned cars on the streets and day ones are parked
+cars; 16 of its 17 failures were never seen. In 20 of the first 72 failures (looked at one by one) the expert sees the
+car from height, loses it while descending, climbs and repeats until time runs out; 18 of them at the hidden spots
+above. The kept episodes hold 40 climbs after a descent in 11 of 1,000.
+decision: rules 1, 2 and 4 hold (no expert bug; every task keeps more than half; 32 GB free), so the data is accepted
+and SFT (#127) starts on it.
