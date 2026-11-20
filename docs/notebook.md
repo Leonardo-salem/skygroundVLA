@@ -814,3 +814,8 @@ car from height, loses it while descending, climbs and repeats until time runs o
 above. The kept episodes hold 40 climbs after a descent in 11 of 1,000.
 decision: rules 1, 2 and 4 hold (no expert bug; every task keeps more than half; 32 GB free), so the data is accepted
 and SFT (#127) starts on it.
+
+## 2026-11-20 08:43  D6 dev evaluations every 800 steps for DAgger (#128)
+SFT's first dev evaluation (#127, step 400) took 737 s for the 5,230 dev steps, so evaluating every 400 steps costs
+about 2.5 h of a 7.8 h run. Dev accuracy decides nothing in #128 (its rules read val flights), so DAgger round 1
+evaluates every 800 steps instead (about 4 evaluations), on the whole dev split as SFT does.
