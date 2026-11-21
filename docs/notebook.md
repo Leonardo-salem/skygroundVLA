@@ -847,3 +847,28 @@ as pre-registered. The repeated-word flights look like the copycat failure of co
 five words (not yet checked against the frames); DAgger labels exactly those states. For reference only, DroneCATS
 reports 31.2% for NAVER's fine-tuned 2B and 64.4% for its best model on its own, unreleased benchmark; ours are D5's
 val episodes with the same success rule, so the numbers are not the same test.
+
+## 2026-11-21 02:36  D6 DAgger round 1: 95.0% val success; round 2 runs (#128)
+config: as pre-registered (2026-11-19 21:49). The SFT model flew 200 train episodes (seed 1, 50 per task, half low
+light) while the expert labelled every visited state (`data/d6/dagger/r1`, 11,109 steps, 1.8 GB, 2 h 43 min); one
+epoch from the SFT adapter over the demonstrations plus round 1 (49,956 samples, 3,122 steps at 4.0 s, 3 h 26 min
+plus four dev evaluations of 12.6 min); val flights of the last checkpoint paired with SFT's.
+result: recording, the SFT model on train episodes: success 140 / 200 (approach 47, search 39, track 22, search +
+track 32 of 50), the expert agrees with its word on 59% of its steps (track 40%); 39 time-outs, 32 flights end more
+than 100 m away. Smoke 0.160 / 0.010 / 0.0006, parse 100%. Dev accuracy 88.51 / 90.80 / 92.20 / 92.56 at steps 800 /
+1600 / 2400 / 3122, against 90.98 for the SFT model (paired on the 5,230 dev steps 196 / 113, p 2.7e-6). Val success
+**38 / 40 = 95.0%** [83.5, 98.6] (approach 10 / 10, search 8 / 10, track 10 / 10, search + track 10 / 10; day 22 / 24,
+low light 16 / 16) vs SFT 27 / 40; paired 12 / 1, exact McNemar p 0.0034. 0 collisions, 0 invalid answers, 0.255 s
+per answer. Four of SFT's five fly-aways, all its track loops and its four far "finished" calls are fixed; the
+failures are val-search-00 flight 0 (searched to the limit, 7.6 m away, never declared finished; SFT solved it) and
+val-search-04 flight 1 (drifted 129 m; SFT flew 888 m away on it). Slower where both succeed: median 34.3 s vs
+29.7 s over those 26 flights.
+decision: rule (1): D6's "+ DAgger" step is 95.0% val. Rule (2): +27.5 points (needs 5), so round 2 runs: the
+round-1 model flies 200 train episodes (seed 2), one epoch from its adapter over the demonstrations plus rounds 1 and
+2 (dataset `d6dagger2`, #143), the same val flights paired with round 1's. Val can show at most +5.0 points from
+here (40 / 40), so round 3 runs only on a perfect round 2; otherwise RL (#129) starts from the better of rounds 1 and
+2 by val success, a tie going to round 2.
+notes: the gain is on SFT's failure modes (fly-aways, loops), the states DAgger labels. To keep 20 GB free for round
+2, the unevaluated checkpoints of the SFT and round-1 runs (every 200 steps) and both smoke runs were deleted; the
+evaluated ones (SFT 800 / 1600 / 2400 / 3200 and 3400 where it stopped, round 1 800 / 1600 / 2400 / 3122) and the dev predictions stay.
+SFT's step-400 checkpoint went too, its dev predictions are kept.
