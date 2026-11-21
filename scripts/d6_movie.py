@@ -114,7 +114,7 @@ def main() -> None:
         video.release()
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
         subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-c:v", "libx264", "-preset", "slow", "-crf", "26"]
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-c:v", "libx264", "-preset", "slow", "-crf", "31"]
             + ["-pix_fmt", "yuv420p", "-movflags", "+faststart", args.out],
             check=True,
         )
