@@ -9,7 +9,7 @@ from functools import partial
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 import torch
-from peft import LoraConfig, get_peft_model, set_peft_model_state_dict
+from peft import set_peft_model_state_dict
 from peft.helpers import disable_input_dtype_casting
 from safetensors.torch import load_file
 from torch.utils.data import DataLoader
@@ -129,21 +129,7 @@ def main():
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.enable_input_require_grads()
     set_seed(args.seed)  # LoRA init and dropout draw from the RNG
-    model = get_peft_model(
-        model,
-        LoraConfig(
-            r=args.lora_r,
-            lora_alpha=args.lora_alpha,
-            lora_dropout=args.lora_dropout,
-            target_modules=training.LLM_LINEARS,
-        ),
-    )
-    if args.init_adapter:
-        loaded = set_peft_model_state_dict(
-            model, load_file(os.path.join(args.init_adapter, "adapter_model.safetensors"))
-        )
-        if loaded.unexpected_keys or any("lora_" in k for k in loaded.missing_keys):
-            raise ValueError(f"{args.init_adapter} does not match this LoRA configuration")
+    model = training.add_lora(model, args.lora_r, args.lora_alpha, args.lora_dropout, args.init_adapter)
     params = [p for p in model.parameters() if p.requires_grad]
     processor = inference.load_processor(args.model, args.max_pixels)
 

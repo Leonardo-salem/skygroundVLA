@@ -1,5 +1,5 @@
 """Record D6's expert demonstrations (#124, #125) in a running AirSimNH. Candidate training episodes come in seed
-order with the tasks interleaved (a run stopped early is still balanced); each is set up and flown by the privileged
+order with the tasks interleaved (scenarios.airsim_nh.train_candidates); each is set up and flown by the privileged
 expert, and kept when the expert succeeds by the suite's rule (#109). A kept episode's steps are written to
 <out>/<id>/: steps.jsonl (state, target, box, word and velocity labels) and the frames, RGB as JPEG (low light is
 not applied: the darkening, nh.low_light, is applied when the data is read) and synthetic thermal as PNG. Every
@@ -70,14 +70,9 @@ def main():
 
     inventory = nh.load_inventory()
     whole = float(np.median([c["pixels"] for c in inventory["cars"]]))  # a car's pixels from 30 m
-    folder = os.path.dirname(nh.__file__)
-    val = [json.loads(line) for line in open(os.path.join(folder, "airsim_nh_val.jsonl"))]
-    exclude = tuple(sorted({e["target"]["name"] for e in val if e["target"]["kind"] == "parked"}))
-    candidates = nh.episodes(inventory, "train", args.seed, per_task=6 * args.per_task, exclude=exclude)
-    # the generator lets approach and track starts stray up to 10 m from a street point: none on the test side
-    candidates = [e for e in candidates if nh.in_split(e["start"][1], "train")]
-    candidates.sort(key=lambda e: (int(e["id"].rsplit("-", 1)[1]), nh.TASKS.index(e["task"])))
+    candidates = nh.train_candidates(inventory, args.seed, 6 * args.per_task)
     if args.suite:
+        folder = os.path.dirname(nh.__file__)
         candidates = [json.loads(line) for line in open(os.path.join(folder, f"airsim_nh_{args.suite}.jsonl"))]
     if args.ids:
         candidates = [e for e in candidates if e["id"] in set(args.ids)]

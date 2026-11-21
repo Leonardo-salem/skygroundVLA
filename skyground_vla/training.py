@@ -19,6 +19,20 @@ LLM_LINEARS = (
 )
 
 
+def add_lora(model, r: int, alpha: int, dropout: float, init_adapter: str | None = None):
+    """The model with LoRA on every LLM linear (LLM_LINEARS), from an adapter's weights when given (same rank and
+    target modules)."""
+    from peft import LoraConfig, get_peft_model, set_peft_model_state_dict
+    from safetensors.torch import load_file
+
+    model = get_peft_model(model, LoraConfig(r=r, lora_alpha=alpha, lora_dropout=dropout, target_modules=LLM_LINEARS))
+    if init_adapter:
+        loaded = set_peft_model_state_dict(model, load_file(os.path.join(init_adapter, "adapter_model.safetensors")))
+        if loaded.unexpected_keys or any("lora_" in k for k in loaded.missing_keys):
+            raise ValueError(f"{init_adapter} does not match this LoRA configuration")
+    return model
+
+
 def size_batches(samples: list[dict], batch_size: int, rng: random.Random) -> list[list[int]]:
     """Micro-batches of samples whose first images have the same size (equal image token counts), in random order."""
     groups = {}
@@ -64,6 +78,18 @@ def answer_loss(model, batch: dict) -> torch.Tensor:
     k = int((labels != -100).sum(1).max())
     logits = model(**batch, logits_to_keep=k + 1).logits[:, :-1].float()
     return torch.nn.functional.cross_entropy(logits.flatten(0, 1), labels[:, -k:].flatten(), ignore_index=-100)
+
+
+def answer_logprobs(model, batch: dict, temperature: float = 1.0) -> tuple[torch.Tensor, torch.Tensor]:
+    """Log-probability of each answer token at a temperature, right-aligned in a (batch, k) window of the longest
+    answer, and the mask of the window positions that are answer tokens."""
+    labels = batch.pop("labels")
+    k = int((labels != -100).sum(1).max())
+    logits = model(**batch, logits_to_keep=k + 1).logits[:, :-1].float() / temperature
+    target = labels[:, -k:]
+    mask = target != -100
+    logp = torch.log_softmax(logits, -1).gather(-1, target.clamp(min=0).unsqueeze(-1)).squeeze(-1)
+    return logp * mask, mask
 
 
 def save_state(out: str, model, opt, sched, step: int, micro: int, epoch_idx: int, pos: int) -> None:

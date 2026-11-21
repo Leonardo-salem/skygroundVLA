@@ -63,3 +63,38 @@ def fly(client, episode: dict, decide, frames, time_limit: float, log=None, trac
         command = actions.execute(client, actions.setpoint(word, drone["height"]), command, on_tick)
     rec["seconds"] = round(sim.pose(client)["t"] - t0, 2)
     return rec
+
+
+def flight(client, episode: dict, decide, trace=None) -> dict:
+    """Fly one episode already set up in the simulator with decide (as in fly) and score it by the suite's rule
+    (#109): the episode's record with "success", "collided", "distance_m" and every decision in "events". Low-light
+    episodes darken the RGB frame as the drone sees it, seeded by the step."""
+    import math
+
+    from skyground_vla.scenarios import airsim_nh as nh
+    from skyground_vla.sim import airsim as sim
+
+    counter = [0]
+
+    def frames():
+        f = sim.frames(client, ("rgb", "tir"))
+        if episode["light"] == "low":
+            counter[0] += 1
+            f["rgb"] = nh.low_light(f["rgb"], seed=counter[0])
+        return f
+
+    events = []
+    stamp = client.simGetCollisionInfo().time_stamp
+    rec = fly(client, episode, decide, frames, nh.TIME_LIMIT_S, events.append, trace)
+    col = client.simGetCollisionInfo()
+    collided = bool(col.has_collided and col.time_stamp > stamp)
+    pos = client.getMultirotorState().kinematics_estimated.position
+    tp = client.simGetObjectPose(nh.target_name(client, episode)).position
+    drone, target = (pos.x_val, pos.y_val, pos.z_val), (tp.x_val, tp.y_val, tp.z_val)
+    ok = nh.success(drone, target, rec["finished"], collided, rec["seconds"])
+    return rec | {
+        "success": ok,
+        "collided": collided,
+        "distance_m": round(math.dist(drone, target), 2),
+        "events": events,
+    }

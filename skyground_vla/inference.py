@@ -80,10 +80,13 @@ def predict(
     answer: str = "json",
     scale: float = 1.0,
     sensors: tuple = ("rgb",),
+    temperature: float = 0.0,
 ) -> list[dict]:
     """Greedy answer per sample: raw text, boxes in original pixels (an action word for "action"; None if unparsed),
     token counts, and the
-    log-probability of each answer token, the closing one included when the answer ended before the limit."""
+    log-probability of each answer token, the closing one included when the answer ended before the limit. With a
+    temperature the answer is sampled from the model's own distribution at that temperature (no top-k or top-p, as
+    a policy gradient needs) and token_logprobs is None."""
     # The config's only eos is <|endoftext|>; without <|im_end|> a model can run on into a made-up new turn.
     eos = processor.tokenizer.convert_tokens_to_ids(["<|im_end|>", "<|endoftext|>"])
     pool = ThreadPoolExecutor(8)
@@ -99,21 +102,26 @@ def predict(
             text=texts, images=[im for ims in images for im in ims], padding=True, return_tensors="pt"
         ).to(model.device)
         logprobs = GreedyLogprobs()
+        if temperature:
+            # transformers samples from the top 50 tokens unless told otherwise
+            decoding = {"do_sample": True, "temperature": temperature, "top_k": 0, "top_p": 1.0}
+        else:
+            decoding = {"do_sample": False, "logits_processor": LogitsProcessorList([logprobs])}
         ids = model.generate(
             **inputs,
             max_new_tokens=max_new_tokens,
-            do_sample=False,
             eos_token_id=eos,
             pad_token_id=processor.tokenizer.pad_token_id,
-            logits_processor=LogitsProcessorList([logprobs]),
+            **decoding,
         )
         new = ids[:, inputs["input_ids"].shape[1] :]
         answers = processor.batch_decode(new, skip_special_tokens=True)
         n_new = (~torch.isin(new, torch.tensor(eos + [processor.tokenizer.pad_token_id], device=new.device))).sum(1)
         vis = (inputs["image_grid_thw"].prod(-1) // 4).view(len(batch), -1).sum(-1)
-        steps = torch.stack(logprobs.steps, 1).tolist()
+        steps = torch.stack(logprobs.steps, 1).tolist() if logprobs.steps else [None] * len(batch)
         for (w, h), text, n, v, lp in zip(sizes, answers, n_new.tolist(), vis.tolist(), steps, strict=True):
             pred = prompts.parse_word(text) if answer == "action" else prompts.boxes_in_pixels(text, answer, w, h)
-            lp = [round(x, 4) for x in lp[: min(n + 1, len(lp))]]
+            if lp is not None:
+                lp = [round(x, 4) for x in lp[: min(n + 1, len(lp))]]
             out.append({"raw": text, "pred": pred, "new_tokens": n, "vis_tokens": v, "token_logprobs": lp})
     return out

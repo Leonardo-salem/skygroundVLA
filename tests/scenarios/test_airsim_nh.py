@@ -106,3 +106,17 @@ def test_train_episodes_come_from_the_west_without_excluded_targets():
     assert all(e["target"]["y"] < nh.SPLIT_Y for e in eps)
     assert not {e["target"].get("name") for e in eps} & {"Car_139", "Car_30"}
     assert {e["id"] for e in eps}.isdisjoint({e["id"] for e in nh.episodes(inv, "val")})
+
+
+def test_train_candidates_interleave_the_tasks_away_from_val_and_test():
+    inv = nh.load_inventory()
+    eps = nh.train_candidates(inv, seed=3, per_task=20)
+    assert [e["task"] for e in eps[:8]] == list(nh.TASKS) * 2
+    assert all(nh.in_split(e["start"][1], "train") for e in eps)
+    import json
+    import os
+
+    path = os.path.join(os.path.dirname(nh.__file__), "airsim_nh_val.jsonl")
+    val = {json.loads(line)["target"].get("name") for line in open(path)}
+    assert not {e["target"].get("name") for e in eps} & (val - {None})
+    assert nh.train_candidates(inv, seed=3, per_task=20) == eps

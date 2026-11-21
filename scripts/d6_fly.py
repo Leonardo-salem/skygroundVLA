@@ -9,7 +9,6 @@ the flights already recorded and flies the rest.
 
 import argparse
 import json
-import math
 import os
 import statistics
 import time
@@ -58,16 +57,6 @@ def main():
         for flight in range(args.flights):
             if (e["id"], flight) in done:
                 continue
-            nh.setup(client, e)
-            counter = [0]
-
-            def frames(episode=e, counter=counter):
-                f = sim.frames(client, ("rgb", "tir"))
-                if episode["light"] == "low":
-                    counter[0] += 1
-                    f["rgb"] = nh.low_light(f["rgb"], seed=counter[0])
-                return f
-
             trace = None
             if args.trace:
                 tdir = os.path.join(args.out, "trace", f"{e['id']}_{flight}")
@@ -86,32 +75,14 @@ def main():
                     steps.write(json.dumps(row) + "\n")
                     steps.flush()
 
-            events = []
-            stamp = client.simGetCollisionInfo().time_stamp
-            rec = vla.fly(client, e, decide, frames, nh.TIME_LIMIT_S, events.append, trace)
-            col = client.simGetCollisionInfo()
-            collided = bool(col.has_collided and col.time_stamp > stamp)
-            pos = client.getMultirotorState().kinematics_estimated.position
-            tp = client.simGetObjectPose(nh.target_name(client, e)).position
-            drone, target = (pos.x_val, pos.y_val, pos.z_val), (tp.x_val, tp.y_val, tp.z_val)
-            ok = nh.success(drone, target, rec["finished"], collided, rec["seconds"])
-            rec.update(
-                {
-                    "id": e["id"],
-                    "task": e["task"],
-                    "light": e["light"],
-                    "flight": flight,
-                    "success": ok,
-                    "collided": collided,
-                    "distance_m": round(math.dist(drone, target), 2),
-                    "events": events,
-                }
-            )
+            nh.setup(client, e)
+            rec = vla.flight(client, e, decide, trace)
+            rec.update({"id": e["id"], "task": e["task"], "light": e["light"], "flight": flight})
             records.append(rec)
             out.write(json.dumps(rec) + "\n")
             out.flush()
             print(
-                f"{e['id']:22s} flight {flight}  {'SUCCESS' if ok else 'fail   '}  {rec['seconds']:6.1f} s  "
+                f"{e['id']:22s} flight {flight}  {'SUCCESS' if rec['success'] else 'fail   '}  {rec['seconds']:6.1f} s  "
                 f"distance {rec['distance_m']:5.1f} m  calls {rec['model_calls']}  invalid {rec['invalid']}  "
                 f"words {rec['words']}",
                 flush=True,

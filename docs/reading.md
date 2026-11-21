@@ -94,3 +94,16 @@ so the expert decides from where the drone would stop if it braked now, includin
 - Learning by Cheating (Chen et al., CoRL 2019): https://arxiv.org/abs/1912.12294
 - DAgger (Ross, Gordon and Bagnell, AISTATS 2011): https://arxiv.org/abs/1011.0686
 - Room-to-Room, shortest-path expert actions (Anderson et al., CVPR 2018): https://arxiv.org/abs/1711.07280
+
+## Learning from success alone (`scripts/d6_rl.py`, `rl.py`)
+
+Reinforcement learning with a binary reward: fly the same episode several times with actions sampled from the
+policy, score each flight 1 (success) or 0, and make the actions of the better flights more likely. GRPO uses the
+group itself as the baseline: a flight's advantage is its reward minus the group's mean, over the group's spread, so
+no value network is needed, and a group where every flight succeeds (or fails) teaches nothing. PPO's clipped ratio
+keeps one update close to the policy that flew; DAPO raises the upper clip so rare good actions can grow. It needs a
+policy that already succeeds sometimes, which imitation and DAgger provide.
+
+- GRPO, DeepSeekMath (Shao et al., 2024): https://arxiv.org/abs/2402.03300
+- SimpleVLA-RL (Li et al., 2025): https://arxiv.org/abs/2509.09674
+- DAPO (Yu et al., 2025): https://arxiv.org/abs/2503.14476
