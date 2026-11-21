@@ -38,8 +38,9 @@ def load(name: str, split: str) -> list[dict]:
         from skyground_vla.data import d6expert
 
         return d6expert.load(split)
-    if name == "d6dagger":
+    if name in ("d6dagger", "d6dagger2"):
         from skyground_vla.data import d6expert
 
-        return d6expert.load(split, d6expert.RUNS + d6expert.DAGGER)
+        rounds = 2 if name == "d6dagger2" else 1
+        return d6expert.load(split, d6expert.RUNS + d6expert.DAGGER[:rounds])
     raise ValueError(f"unknown dataset: {name}")

@@ -17,7 +17,7 @@ import os
 from skyground_vla.data import ROOT
 
 RUNS = ("expert/pilot",)  # recordings under data/d6/
-DAGGER = ("dagger/r1",)  # DAgger rounds, added to RUNS for the "d6dagger" dataset
+DAGGER = ("dagger/r1", "dagger/r2")  # DAgger rounds: "d6dagger" adds round 1 to RUNS, "d6dagger2" rounds 1 and 2
 HISTORY = 5  # last actions the policy is told
 DEV_SHARE = 0.1
 
