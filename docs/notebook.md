@@ -870,5 +870,5 @@ here (40 / 40), so round 3 runs only on a perfect round 2; otherwise RL (#129) s
 2 by val success, a tie going to round 2.
 notes: the gain is on SFT's failure modes (fly-aways, loops), the states DAgger labels. To keep 20 GB free for round
 2, the unevaluated checkpoints of the SFT and round-1 runs (every 200 steps) and both smoke runs were deleted; the
-evaluated ones (SFT 800 / 1600 / 2400 / 3200 and 3400 where it stopped, round 1 800 / 1600 / 2400 / 3122) and the dev predictions stay.
-SFT's step-400 checkpoint went too, its dev predictions are kept.
+evaluated ones (SFT 800 / 1600 / 2400 / 3200 and 3400 where it stopped, round 1 800 / 1600 / 2400 / 3122) and the
+dev predictions stay. SFT's step-400 checkpoint went too, its dev predictions are kept.
