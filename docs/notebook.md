@@ -904,3 +904,27 @@ notes: each iteration's flights are on new episodes, so their success is the sam
 episodes (the RL curve); val flights are greedy. Expected cost: about 52 s per flight (the round-2 recording), so
 55 min of flights and about 10 min of update per iteration, 13 h in all, plus 1.5 h of val flights. Val has little
 room left (round 1: 38 / 40), so the RL gain may show more in the flight success curve and on test.
+
+## 2026-11-21 17:14  D6 DAgger round 2: 92.5% val success; RL starts from round 1 (#128)
+config: as pre-registered (2026-11-21 02:36). The round-1 model flew 200 train episodes (seed 2) while the expert
+labelled every visited state (`data/d6/dagger/r2`, 11,655 steps, 1.9 GB); one epoch from the round-1 adapter over
+the demonstrations plus rounds 1 and 2 (61,611 samples, 3,850 steps at 3.9 s, resumed from step 1,000 after the VM
+stop); val flights of the last checkpoint paired with round 1's.
+result: recording, the round-1 model on train episodes: success 166 / 200, the expert agrees with its word on 76% of
+its steps (the SFT model in round 1: 140 / 200, 59%). Dev accuracy 89.58 / 91.22 / 92.07 / 93.12 / 93.14 at steps
+800 / 1600 / 2400 / 3200 / 3850, against 92.56 for the round-1 model (paired on the 5,230 dev steps 109 / 79,
+p 0.034). Val success **37 / 40 = 92.5%** [80.1, 97.4] (approach 9 / 10, search 9 / 10, track 10 / 10, search +
+track 9 / 10; day 22 / 24, low light 15 / 16) vs round 1 38 / 40; paired 2 / 3, exact McNemar p 1. 0 collisions,
+0 invalid answers, 0.257 s per answer; median 38.3 s vs 41.3 s over the 35 flights both solved. Round 2 solves
+round 1's two failures (val-search-00 flight 0, val-search-04 flight 1) and fails three flights round 1 solved:
+val-approach-00 flight 1 (declared finished 21 m away), val-search-02 flight 1 (forward / back for the whole
+120 s, ended 68 m away) and val-search_track-05 flight 1 (low light, forward / back, ended 209 m away).
+decision: rule (3): round 2 is not perfect, so no round 3; RL (#129) starts from round 1 (`runs/d6_dagger1/last`),
+the better round by val success (38 vs 37). D6's "+ DAgger" step stays round 1's 95.0%; round 2's 92.5% is
+reported next to it. #129 rule (5) names "the last DAgger round" as a candidate for the final model; read here,
+before any RL result, as the round RL starts from (round 1), the DAgger step's number.
+notes: round 2 matches the expert more often on its states (dev +0.6 points, significant) but flies no better on val:
+the difference is one flight each way, within noise, and val has little room above 38 / 40. The two new long
+failures are the forward / back dithering that round 1 had removed, now in single flights. Kept from round 2: the
+evaluated checkpoints (800 / 1600 / 2400 / 3200 / 3850) and the dev predictions; the others and the smoke run were
+deleted to keep 20 GB free for RL.
