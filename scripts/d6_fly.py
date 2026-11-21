@@ -13,6 +13,8 @@ import os
 import statistics
 import time
 
+import torch
+
 from skyground_vla import inference
 from skyground_vla.agents import vla
 from skyground_vla.scenarios import airsim_nh as nh
@@ -42,6 +44,7 @@ def main():
 
     model = inference.load_model(args.model, args.adapter)
     processor = inference.load_processor(args.model, args.max_pixels)
+    torch.cuda.reset_peak_memory_stats()
 
     def decide(sample):
         t0 = time.perf_counter()
@@ -91,7 +94,7 @@ def main():
     def rate(rows):
         return round(100 * sum(r["success"] for r in rows) / len(rows), 1) if rows else None
 
-    lat = [s for r in records for s in r["model_s"]]
+    lat = sorted(s for r in records for s in r["model_s"])
     summary = {
         **vars(args),
         "flights": len(records),
@@ -103,6 +106,8 @@ def main():
         "model_calls_mean": round(statistics.mean(r["model_calls"] for r in records), 2) if records else None,
         "invalid_mean": round(statistics.mean(r["invalid"] for r in records), 2) if records else None,
         "model_s_median": round(statistics.median(lat), 3) if lat else None,
+        "model_s_p90": round(lat[int(0.9 * (len(lat) - 1))], 3) if lat else None,
+        "peak_mem_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2),
     }
     with open(os.path.join(args.out, "metrics.json"), "w") as f:
         json.dump(summary, f, indent=1)
