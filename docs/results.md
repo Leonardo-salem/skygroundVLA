@@ -131,6 +131,46 @@ Qwen3.5-4B there).
 Grounding probe (#110, 300 val frames, 100 without the target): right over all frames D3 81.0, D1 76.0, base model
 zero-shot 57.0 (it answers "none" on 1 of 100 frames without the target; D3 on 76).
 
+## D6: the VLA flies in AirSimNH (simulation)
+
+Qwen3.5-4B + LoRA names one word per step, about once a second (forward, back, left, right, up, down, yaw left, yaw
+right, finished). It sees the RGB and synthetic thermal frames, the instruction and its last five words (#126). It is
+trained on the privileged expert's flights (SFT, #127), then on the states it visited itself, relabelled by the
+expert (DAgger, #128). RL (#129) is built but was not run (owner, 2026-11-21). Same suite, episodes and scoring as D5.
+
+Val (20 episodes, flown twice):
+
+| Model | Val success |
+|---|---|
+| Untuned Qwen3.5-4B | 0.0 (0 / 40) |
+| SFT | 67.5 (27 / 40) |
+| + DAgger round 1 (final) | **95.0** (38 / 40) |
+| + DAgger round 2 | 92.5 (37 / 40) |
+| + RL | not run |
+
+Test, read once (`data/runs/d6_test/dagger1`), 95% Wilson intervals, on the same 160 flights as D5:
+
+| Agent | All | Approach | Search | Track | Search + track | Day | Low light |
+|---|---|---|---|---|---|---|---|
+| VLA, DAgger round 1 (D6) | **82.5** [75.9, 87.6] | 82.5 | 97.5 | 92.5 | 57.5 | 76.2 | 88.8 |
+| Modular agent (D5) | 82.5 [75.9, 87.6] | 92.5 | 95.0 | 90.0 | 52.5 | 86.2 | 78.8 |
+| Untuned Qwen3.5-4B, direct actions | 0.0 [0.0, 2.3] | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+
+Paired over the 160 flights: against D5 13 / 13, McNemar p 1; against the untuned model 132 / 0, p 3.7e-40. The
+VLA had no collisions and asked the operator nothing (D5 asked 3.3 times per flight). Median 44.3 s to success, 54.0
+model calls per flight, 0.26 s per decision (p90 0.33 s; adapter merged, batch 1, RGB + thermal), peak GPU memory
+8.7 GB. That is above NAVER's fine-tuned 2B (31.2) and the frontier models in DroneCATS (55.0 to 64.4). The episodes
+are ours, not DroneCATS's (unreleased), so the comparison is indicative.
+
+The 28 failed flights:
+- Daylight approach, 7 flights: the target is a parked car among other parked cars. In 6 of them the drone stopped
+  above another car and said finished; one ran out of time. The test's parked targets are cars never seen in
+  training.
+- Search + track, 17 flights: time up after losing the car. 12 of those flights also failed for D5.
+- Search and track, 4 flights: time up.
+
+The gap between day and low light comes from those parked-car episodes, not from the light.
+
 ## Speed
 
 Milliseconds per question at batch 1, adapter merged, bf16, one L40: median and p90 over 200 val questions after 5
@@ -144,5 +184,6 @@ warm-up ones (`speed.py`).
 | D2 final, RGB + thermal | 640 | 16 | 94 | 658 (5,843) | 777 (5,957) | 8.7 | `runs/d2_speed/rgbt` |
 | D3 final, RGB only (M3OT, 90 val questions) | 320 | 16 | 88 | 658 (661) | 762 (776) | 8.6 | `runs/d3_find_track/speed_d3_rgb` |
 | D3 final, RGB + thermal (M3OT, 90 val questions) | 640 | 16 | 95 | 653 (663) | 785 (846) | 8.7 | `runs/d3_find_track/speed_d3_rgbt` |
+| D6 final, RGB + thermal (one word per decision, 8,634 test decisions in flight) | - | - | - | - | 260 (334) | 8.7 | `data/runs/d6_test/dagger1`, peak from `data/runs/d6_speed/dagger1` |
 
 Decoding costs ~45 ms per new token, so latency grows with the number of boxes in the answer.

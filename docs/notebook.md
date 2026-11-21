@@ -947,3 +947,32 @@ and to the frontier models (55-64%) with the caveat that the episodes are ours. 
 afterwards (seconds per decision at batch 1 with the merged adapter, peak memory).
 notes: the RL code (`scripts/d6_rl.py`, `skyground_vla/rl.py`) stays on main for later, e.g. the action-head model.
 The partial iteration's 56 rollouts stay in `data/runs/d6_rl`; the smoke run (`runs/smoke_d6_rl`, 496 MB) too.
+
+## 2026-11-21 22:30  D6 test: 82.5% success, the word baseline passes (#131, #152)
+config: as pre-registered in the 18:20 entry. `runs/d6_dagger1/last` flew D5's 80 test episodes twice at
+real-time clock (`data/runs/d6_test/dagger1`, 18:18 to 22:14 UTC), read once and scored with `scripts/d5_score.py`
+against `data/runs/d5_test/{modular,direct}`.
+result: 82.5% [75.9, 87.6] (132 / 160). By task: approach 82.5, search 97.5, track 92.5, search + track 57.5. Day
+76.2, low light 88.8. No collisions, no operator questions, 54.0 model calls per flight, median 44.3 s to success.
+Paired against the D5 modular agent: 13 / 13, p 1 (D5 is also 82.5%, with 3.3 operator questions per flight).
+Against the untuned direct baseline: 132 / 0, p 3.7e-40. Speed: decisions in the flights were already timed with the
+adapter merged, at batch 1, RGB + thermal: median 0.26 s, p90 0.33 s over 8,634 decisions. Peak GPU memory is
+8.7 GB, from one val flight (`data/runs/d6_speed/dagger1`, val-approach-01). `scripts/d6_fly.py` records it now
+(#152).
+decision: D6's word baseline passes. 82.5% is above NAVER's fine-tuned 2B (31.2%), reported next to the frontier
+models (Gemini 3.7 Flash 64.4, Gemini Robotics-ER 2 57.5, GPT-5 55.0), with the caveat that the episodes are ours.
+D6's word baseline is finished: SFT 67.5 -> DAgger 95.0 val, 82.5 test, RL not run. Next is the action head (#130):
+research first, no GPU, then a design agreed with the owner.
+notes: val (95%) overestimated test by 12.5 points. The drop sits in two places.
+- Daylight approach, 7 of 20 flights. The target is a parked car among others. In 6 of the 7 flights the drone stopped
+  within 1.1 m above a different parked car and said finished, twice above a car of another colour (blue or red for
+  "the topmost white car"). The 7th climbed to 83 m and ran out of time.
+  - The test's 10 parked targets are cars never used in training. Training had 136 parked-car episodes on other cars.
+  - Val had only 3 parked-car episodes, all passed.
+  - This is a grounding error. D5's grounding model failed only episode 04 here. It is a reason to try the D3
+    grounding adapter as the VLA's starting point (the plan's variant) when the action-head model is trained.
+- Search + track, 17 of 40 flights: time up 80 to 280 m away after the car left the view. 12 of them also failed
+  for D5 (episodes 11, 12, 13, 20, 24, 26), so these are the suite's hardest episodes.
+The day / low-light gap comes from those parked-car episodes, not from the light: only daylight approach uses parked
+cars. The guide videos are replayed frame by frame in the simulator (#151); one replay timed out on spawning the
+target in a reused world, so each video now gets a fresh world.
