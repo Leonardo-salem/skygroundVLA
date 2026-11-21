@@ -60,7 +60,8 @@ that grow it are in [roadmap.md](roadmap.md).
   and the drone flies it (`vla.flight` flies and scores one episode); `scripts/d6_fly.py` flies it on the suite's
   episodes in the D5 runner's format, so `scripts/d5_score.py` compares it with D5. `scripts/d6_rl.py` is the RL
   step: it flies each new training episode several times with sampled words and updates the LoRA from the
-  successes (`rl.py`: GRPO advantages and the clipped surrogate; `training.answer_logprobs`).
+  successes (`rl.py`: GRPO advantages and the clipped surrogate; `training.answer_logprobs`). `scripts/d6_movie.py`
+  plays traced `d6_fly.py` flights of one episode by different models side by side as a 30 fps video.
 - `serve.py`: the grounding model behind a local HTTP endpoint (a sentence and images in, boxes and confidence out),
   for simulators and later the deployment side.
 
