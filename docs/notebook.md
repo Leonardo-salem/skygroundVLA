@@ -976,3 +976,27 @@ notes: val (95%) overestimated test by 12.5 points. The drop sits in two places.
 The day / low-light gap comes from those parked-car episodes, not from the light: only daylight approach uses parked
 cars. The guide videos are replayed frame by frame in the simulator (#151); one replay timed out on spawning the
 target in a reused world, so each video now gets a fresh world.
+
+## 2026-11-21 23:51  D6 word baseline closed out: tag, model backups, cleanup, retrospective (#131)
+decision (owner): tag the tested baseline before the action-head work, back up the trained models off the VM, then
+remove intermediate checkpoints.
+- Tag `d6-word-baseline` on f5b5c5e (the merge with the test result). D6's milestone stays open for the action head
+  (#130), so this is not the stage tag.
+- Backups: each stage's final model is attached to its tag's GitHub release (d1-refdrone also has the 2x run's last
+  state for #58). All five tars were downloaded back and checked against their SHA-256. The table is in
+  docs/data.md. Before this, every trained model existed only on the VM's volume.
+- Cleanup: 97 checkpoint folders removed (about 15.5 GB): the intermediate steps of every training run, the
+  optimizer-state `last` of finished runs whose final step is kept, all smoke-run checkpoints (`runs/smoke_d6_rl`
+  too, though the 18:20 entry kept it), and `d6_sft/last-step3400`. Predictions, metrics and logs are all kept.
+  Volume free 22 -> 38 GB. The root disk has 25 GB free and holds no checkpoints.
+retrospective:
+- Worked: the scripted expert with privileged state gave clean labels at every step. DAgger was the step that
+  mattered (val 67.5 -> 95.0, p 0.003). Flying the same episodes as D5 made every comparison paired.
+- Missed: val had only 3 parked-car episodes, so the wrong-car failure (6 test flights) did not show until test.
+  Before trusting a val split, count its episodes by kind (target type, distractors, light) against test's.
+- Missed: time estimates. RL's 12 iterations were 16 h, not 13; the test took 3.9 h, as estimated, but the long
+  tasks came last and I reported the halfway pace. Estimate from the slowest kind of episode, not the average.
+- Kept to plan: RL was a fixed step, and the owner stopped it once val left no room to measure a gain. Test was read
+  once, with the protocol written first.
+- Carry into the action head: compare it with this tag on the same 160 test flights, read once, and add parked-car
+  and lost-target episodes to val before deciding anything on val.

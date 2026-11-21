@@ -12,7 +12,7 @@ Everything lives on the volume mounted at `data/` (not in git). Sizes as downloa
 | NGDINO checkpoints | RefDrone's published models (T, B, 5 and 50 epochs) | huggingface.co/sunzc-sunny/ngdino | not stated | `data/ngdino` | 13 GB |
 | RefDrone code | the benchmark's MMDetection code, for reference | github.com/sunzc-sunny/refdrone @ 86314ec | see repo | `data/refdrone-code` | 42 MB |
 | Qwen/Qwen3.5-4B | base model | huggingface.co, revision in `skyground_vla/__init__.py` | Qwen licence | `data/hf` | about 9 GB |
-| Run outputs | checkpoints, predictions and logs of every run; `runs/<name>` links here (moved from the root disk 2026-11-11, #70) | this repo | ours | `data/runs` | 11 GB (2026-11-11) |
+| Run outputs | checkpoints, predictions and logs of every run; `runs/<name>` links here (moved from the root disk 2026-11-11, #70) | this repo | ours | `data/runs` | 14 GB (2026-11-21, after removing intermediate checkpoints) |
 | SAM 2.1 tiny / small | video segmentation used as a box tracker (D3) | huggingface.co/facebook/sam2.1-hiera-tiny, -small, revisions in `skyground_vla/__init__.py` | Apache 2.0 | `data/hf` | 156 / 184 MB |
 | AirSim 1.8.1 worlds | prebuilt Linux builds (Unreal Engine 4.27 with the AirSim plugin) for D4a, run headless with `scripts/airsim.sh`: Blocks (an empty test floor) and AirSimNH (a suburban neighbourhood: streets, houses, trees, 78 parked cars) | github.com/microsoft/AirSim/releases/tag/v1.8.1; SHA-256 of the zips in `SHA256SUMS` next to them | AirSim MIT; the worlds are Unreal Engine builds, so their content falls under Epic's EULA: check before product use | `data/sim/airsim-1.8.1` | 0.14 + 2.1 GB zipped (zips removed), 5.3 GB unpacked |
 | D5 scenario suite (ours) | AirSimNH's 70 parked cars (pose, colour from their pixels; 39 with a clear-cut red, blue or white), its 7 streets, and the frozen episodes: val 20, test 80 (4 tasks, day and simulated low light), with yellow, green and orange spawned targets (`skyground_vla/scenarios/`) | `scripts/d5_inventory.py`, `scripts/d5_episodes.py` on AirSim 1.8.1 | ours | in the repository | 100 episodes |
@@ -22,3 +22,19 @@ Everything lives on the volume mounted at `data/` (not in git). Sizes as downloa
 | Isaac Sim 5.1.0, Pegasus 5.1.0, PX4 1.14.3 | D4b's simulator (pip, `data/venv-isaac`), its PX4 multirotor framework, and the autopilot built for software-in-the-loop | pypi.nvidia.com `isaacsim==5.1.0.0`; github.com/PegasusSimulator/PegasusSimulator @ v5.1.0 (644da37); github.com/PX4/PX4-Autopilot @ v1.14.3 (1dacb4c) | Isaac Sim: NVIDIA's licence (accepted by the owner 2026-11-11); Pegasus BSD-3; PX4 BSD-3 | `data/venv-isaac`, `data/sim/PegasusSimulator`, `data/sim/PX4-Autopilot` | 16 GB, 0.1 GB, 1.2 GB |
 | Rivermark and NVIDIA vehicle models | Isaac Sim's outdoor car-park scene and the driving-simulation vehicle models parked in it for D4b (`scripts/d4b_scene.py` writes the car layout to `data/sim/rivermark_cars.json`) | streamed from NVIDIA's public asset store, omniverse-content-production S3, `Assets/Isaac/5.1/` | NVIDIA's asset terms: check before product use | cached in `data/sim/isaac-home` | about 6 GB cached |
 | thermoground adapters | trained LoRA adapters (S2, fast model, ...) | thermoground v1.0-phase1 | same as thermoground | `~/thermoground/data/backup_adapters` (read only) | 1.8 GB |
+
+## Trained models and their backups
+
+Each stage's final model is kept in `data/runs` and, as a second copy off the VM, attached to the GitHub release
+of its stage's tag (private repo). Unpack the tar; the folder is a LoRA adapter on the pinned Qwen3.5-4B.
+
+| Model | Location | Backup (release, asset) | SHA-256 of the tar |
+|---|---|---|---|
+| D1 final, 2x input (#27 at step 600) | `runs/d1_lora_2x/step-600` | `d1-refdrone`, `d1-final-2x-step600.tar` | b1ba2dae9f28... |
+| D1 2x run's last state, for `--resume` (#58) | `runs/d1_lora_2x/last` | `d1-refdrone`, `d1-2x-last-resume.tar` | 861ad12b06a5... |
+| D2 final, RGB + thermal | `runs/d2_lora_rgbt/step-4206` | `d2-dvref`, `d2-final-rgbt-step4206.tar` | 0cc992849a32... |
+| D3 final, RGB + thermal (also D5's grounding model) | `runs/d3_lora_rgbt/step-106` | `d3-m3ot`, `d3-final-rgbt-step106.tar` | 5813c0fb1e7b... |
+| D6 word baseline, DAgger round 1 | `runs/d6_dagger1/last` | `d6-word-baseline`, `d6-word-baseline-dagger1.tar` | 8deee7fc4b43... |
+
+Kept on the VM only (reported comparisons, not finals): `runs/d1_lora/step-1460` (#13), `runs/d2_lora_rgb/step-4206`,
+`runs/d3_lora_rgb/step-106`, `runs/d6_sft/last`, `runs/d6_dagger2/last`. Full checksums are in each release's notes.
