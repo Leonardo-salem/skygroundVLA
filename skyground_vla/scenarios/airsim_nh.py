@@ -193,6 +193,18 @@ def episodes(
     return out
 
 
+def train_candidates(inventory: dict, seed: int, per_task: int) -> list[dict]:
+    """D6's training episodes (#124): candidates of the train split in seed order with the tasks interleaved (a run
+    stopped early is still balanced), none on val's parked targets and none starting on the test side."""
+    val = [json.loads(line) for line in open(os.path.join(os.path.dirname(__file__), "airsim_nh_val.jsonl"))]
+    exclude = tuple(sorted({e["target"]["name"] for e in val if e["target"]["kind"] == "parked"}))
+    out = episodes(inventory, "train", seed, per_task=per_task, exclude=exclude)
+    # the generator lets approach and track starts stray up to 10 m from a street point: none on the test side
+    out = [e for e in out if in_split(e["start"][1], "train")]
+    out.sort(key=lambda e: (int(e["id"].rsplit("-", 1)[1]), TASKS.index(e["task"])))
+    return out
+
+
 TARGET = "d5_target"
 TEXTURES = os.path.join(os.path.dirname(__file__), "textures")
 HEAT = 215  # the target is a car: hottest in the synthetic thermal view, as the parked cars (#99)
