@@ -10,7 +10,8 @@ policy. Steps whose answer is not a word (flown as "stop") are left out of the u
 Every iteration appends its flights to <out>/rollouts.jsonl and its numbers to <out>/metrics.jsonl, saves the adapter
 in <out>/iter-<n> and, with the optimiser and the episode cursor, in <out>/last; --resume goes on from there (an
 iteration cut short is flown again from its first episode; its rows in rollouts.jsonl are replaced by the later ones
-with the same iteration number).
+with the same iteration number). The run stops early when the flights collapse (--collapse); metrics.jsonl then
+names the RL model, the last iteration before the fall.
 
     AIRSIM_CLOCK=3 scripts/airsim.sh AirSimNH && PYTHONPATH=. .venv/bin/python scripts/d6_rl.py \
         --adapter runs/d6_dagger2/last --out runs/d6_rl
@@ -36,6 +37,10 @@ from skyground_vla import REVISIONS, inference, rl, training
 from skyground_vla.agents import vla
 from skyground_vla.scenarios import airsim_nh as nh
 from skyground_vla.sim import airsim as sim
+
+# candidates generated per task, whatever the run's length: one random stream draws every task in turn, so the list
+# (and the episode a saved cursor points to) depends on this number
+CANDIDATES_PER_TASK = 300  # as scripts/d6_record.py --per-task 50 draws them
 
 
 def log(path: str, entry: dict) -> None:
@@ -156,6 +161,12 @@ def main():
     p.add_argument("--clip-high", type=float, default=0.28)
     p.add_argument("--lora-r", type=int, default=16)
     p.add_argument("--lora-alpha", type=int, default=32)
+    p.add_argument(
+        "--collapse",
+        type=float,
+        default=10.0,
+        help="stop when two iterations in a row each fly this many points below iteration 1's success (0: never)",
+    )
     p.add_argument("--out", required=True)
     p.add_argument("--resume", action="store_true", help="continue from <out>/last if it exists")
     args = p.parse_args()
@@ -180,8 +191,7 @@ def main():
         opt.load_state_dict(state["opt"])
         iteration, cursor = state["iteration"], state["cursor"]
         log(metrics, {"resumed_at_iteration": iteration})
-    # candidates per task: enough for every iteration after setups that fail
-    candidates = nh.train_candidates(nh.load_inventory(), args.seed, max(50, args.iterations * args.episodes))
+    candidates = nh.train_candidates(nh.load_inventory(), args.seed, CANDIDATES_PER_TASK)
     if args.ids:
         candidates = [e for e in candidates if e["id"] in set(args.ids)]
     client = sim.connect()
@@ -239,6 +249,11 @@ def main():
         entry["model_s_median"] = round(statistics.median(r["model_s_median"] for r in flown), 3)
         log(metrics, entry)
         del samples
+        success = {m["iteration"]: m["success"] for m in map(json.loads, open(metrics)) if "success" in m}
+        n = iteration
+        if args.collapse and n >= 3 and all(success[k] <= success[1] - args.collapse for k in (n - 1, n)):
+            log(metrics, {"stopped": "collapse", "rl_model": f"iter-{n - 2}"})
+            break
 
 
 if __name__ == "__main__":
