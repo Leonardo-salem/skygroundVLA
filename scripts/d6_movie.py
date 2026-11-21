@@ -4,7 +4,8 @@ in a world started without a drone (`scripts/airsim.sh AirSimNH cv`), the camera
 between steps, tilt included, and the driving target moved by the episode clock, so every frame is rendered and shows
 what the drone's camera saw. Played at --speed times real time, 30 fps; each panel shows its model's current word and
 holds its last frame with the outcome once that flight ends. Low-light frames are darkened as in the flight, then
-brightened 3x for viewing.
+brightened 3x for viewing. Start a fresh world for each video: spawning the target again in a world used before once
+timed out.
 
     scripts/airsim.sh AirSimNH cv && PYTHONPATH=. .venv/bin/python scripts/d6_movie.py --id val-approach-01 \
         --flight 0 --runs data/runs/d6_val/sft data/runs/d6_val/dagger1 \
