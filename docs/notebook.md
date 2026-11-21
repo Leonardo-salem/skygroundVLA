@@ -928,3 +928,22 @@ the difference is one flight each way, within noise, and val has little room abo
 failures are the forward / back dithering that round 1 had removed, now in single flights. Kept from round 2: the
 evaluated checkpoints (800 / 1600 / 2400 / 3200 / 3850) and the dev predictions; the others and the smoke run were
 deleted to keep 20 GB free for RL.
+
+## 2026-11-21 18:20  D6 RL stopped by the owner; the final test runs on DAgger round 1 (#129, #131)
+result: the RL smoke passed rule (1) (#129 comment: 1 / 16 flights on four episodes the round-1 model failed, one
+mixed group, parse 99.95%, objective 0.103 -> 0.153 on its own steps, `--resume` reloads; update 0.86 s per trained
+step, so the 12 iterations would have taken about 16 h, not 13). The full run started at 17:45 UTC and flew 56 of
+iteration 1's 64 flights before it was stopped, no update made: 54 / 56 succeeded at temperature 1 on new training
+episodes, only 2 of the 7 groups were mixed.
+decision (owner): stop RL. The word model is the baseline; at 38 / 40 val there are at most two flights for RL to
+win, too few to measure a gain, and 16 GPU-hours go to the parts of the phase that matter: the final test of the
+baseline (#131), then the action head (#130). D6's "+ RL" step is reported as not run. #129 rule (5) without RL:
+D6's final model is DAgger round 1 (`runs/d6_dagger1/last`, val 38 / 40; SFT 27 / 40, round 2 37 / 40).
+Test (#131, set before any test flight is scored): `scripts/d6_fly.py --split test --final --flights 2` on D5's 80
+test episodes at real-time clock (`data/tmp/queue_d6_test.sh`, started 18:18 UTC, `data/runs/d6_test/dagger1`),
+read once; paired exact McNemar against the D5 modular agent and the untuned direct baseline on the same 160 flights
+(`data/runs/d5_test/`); D6 passes when its test success is above NAVER's fine-tuned 2B (31.2%), reported next to it
+and to the frontier models (55-64%) with the caveat that the episodes are ours. Speed is measured the stage's way
+afterwards (seconds per decision at batch 1 with the merged adapter, peak memory).
+notes: the RL code (`scripts/d6_rl.py`, `skyground_vla/rl.py`) stays on main for later, e.g. the action-head model.
+The partial iteration's 56 rollouts stay in `data/runs/d6_rl`; the smoke run (`runs/smoke_d6_rl`, 496 MB) too.
