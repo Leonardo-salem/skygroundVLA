@@ -57,8 +57,10 @@ that grow it are in [roadmap.md](roadmap.md).
   `data/d6expert.py` reads as samples for `train.py --answer action`; with `--adapter` the model flies instead and
   the expert labels every state it visits (DAgger), read with the demonstrations as the `d6dagger` (round 1) and
   `d6dagger2` (rounds 1 and 2) datasets. `agents/vla.py` is the VLA in the loop: the model names one word per step
-  and the drone flies it; `scripts/d6_fly.py` flies it on the suite's episodes in the D5 runner's format, so
-  `scripts/d5_score.py` compares it with D5.
+  and the drone flies it (`vla.flight` flies and scores one episode); `scripts/d6_fly.py` flies it on the suite's
+  episodes in the D5 runner's format, so `scripts/d5_score.py` compares it with D5. `scripts/d6_rl.py` is the RL
+  step: it flies each new training episode several times with sampled words and updates the LoRA from the
+  successes (`rl.py`: GRPO advantages and the clipped surrogate; `training.answer_logprobs`).
 - `serve.py`: the grounding model behind a local HTTP endpoint (a sentence and images in, boxes and confidence out),
   for simulators and later the deployment side.
 

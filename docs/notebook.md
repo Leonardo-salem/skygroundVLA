@@ -872,3 +872,35 @@ notes: the gain is on SFT's failure modes (fly-aways, loops), the states DAgger 
 2, the unevaluated checkpoints of the SFT and round-1 runs (every 200 steps) and both smoke runs were deleted; the
 evaluated ones (SFT 800 / 1600 / 2400 / 3200 and 3400 where it stopped, round 1 800 / 1600 / 2400 / 3122) and the
 dev predictions stay. SFT's step-400 checkpoint went too, its dev predictions are kept.
+
+## 2026-11-21 12:27  D6 DAgger round 2 resumed after the VM stopped (#128)
+The round-2 recording (200 train episodes flown by the round-1 model, seed 2) finished at 05:25 UTC: success 166 /
+200 (approach 46, search 42, track 40, search + track 38 of 50; low light 79 / 99), against 140 / 200 for the SFT
+model in round 1. Smoke 0.0847 / 0.0015 / 0.0001, parse 100%. The VM stopped at about 06:55 UTC (no balance) near
+step 1,090 of 3,850, after the step-800 dev evaluation (89.58%, round 1 at step 800: 88.51%). The run continued
+from its step-1000 checkpoint at 12:13 UTC from main at 11ad58e (`data/tmp/queue_d6_dagger2b.sh`: the rest of the
+epoch, then val flights paired with round 1's).
+
+## 2026-11-21 12:27  D6 RL: config and decision rules (#129)
+config: GRPO with a binary success reward (`scripts/d6_rl.py`, `runs/d6_rl.sh`), started from the better DAgger
+round by val success (#128 rule 3, a tie going to the later round). Each iteration takes the next 8 training
+episodes from seed 3 (no earlier step used it; tasks interleaved, half low light) and flies each 8 times at 3x clock
+with words sampled at temperature 1 (no top-k or top-p); a flight's reward is 1 when it succeeds by the suite's rule
+(#109), else 0. Advantages are normalised within each episode's 8 flights; groups that all succeed or all fail are
+dropped; every step of the remaining flights (answers that are not a word excepted) enters one pass of 4 optimiser
+steps of the PPO-clipped surrogate (clip 0.2 below, 0.28 above as DAPO, token-level mean, no KL term), AdamW at a
+constant lr 2e-5 (a fifth of SFT's peak), clip 1.0, LoRA dropout off so the flights and the update see one policy.
+12 iterations: 96 episodes, 768 flights. The adapter is saved after every iteration.
+decision rules (set before the run): (1) smoke on four seed-2 episodes the round-1 model failed
+(`--seed 2 --ids train-track-00 train-search-01 train-track-03 train-search_track-03 --iterations 1 --episodes 4
+--group 4`): passes when parse is above 90%, at least one group is mixed, the update raises the advantage-weighted
+log-likelihood on its own steps and `--resume` reloads the state; (2) iteration 1 has fewer than 2 mixed groups of 8:
+stop and restart at temperature 1.5 (more diverse flights), once; (3) collapse: two consecutive iterations each 10
+points or more below iteration 1's flight success stop the run, and the RL model is the last iteration before them;
+otherwise it is iteration 12; (4) the RL model flies D5's val episodes twice at real-time clock, paired with the
+round it started from; that number is D6's "+ RL" step, whatever it is; (5) D6's final model for test (#131) is the
+best of SFT, the last DAgger round and RL by val success, a tie going to the later step.
+notes: each iteration's flights are on new episodes, so their success is the sampled policy on unseen training
+episodes (the RL curve); val flights are greedy. Expected cost: about 52 s per flight (the round-2 recording), so
+55 min of flights and about 10 min of update per iteration, 13 h in all, plus 1.5 h of val flights. Val has little
+room left (round 1: 38 / 40), so the RL gain may show more in the flight success curve and on test.
