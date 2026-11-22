@@ -1000,3 +1000,23 @@ retrospective:
   once, with the protocol written first.
 - Carry into the action head: compare it with this tag on the same 160 test flights, read once, and add parked-car
   and lost-target episodes to val before deciding anything on val.
+
+## 2026-11-22 00:08  D6 action head: research done, DroneCATS released (#130)
+result: the reading list is finished (part 1 and part 2 on #130).
+- Continuous output beats tokens. L1 regression after one parallel pass matches diffusion (OpenVLA-OFT on LIBERO:
+  95.3 vs 95.4) at a fraction of the cost. Token schemes stay slow (FAST: about 750 ms per chunk).
+- A freshly initialised head harms the backbone unless it is insulated (knowledge insulation: keep the discrete
+  action loss on the backbone, stop the head's gradients, co-train on vision-language data).
+- On Qwen3.5, appended meta-query tokens with small heads work (CosFly-VLA, UAV tracking on Qwen3.5-0.8B), so the
+  causal Gated DeltaNet layers are not a blocker.
+- The 2026 UAV trackers add target-box and visibility heads beside the action expert. Those two heads aim at both of
+  our test failures (the wrong parked car, the car lost in search + track).
+Candidates: A, query tokens + MLP regressing a velocity chunk; B, the same queries + a small flow-matching expert;
+C, auxiliary box and visibility heads on A or B. Shared recipe: word loss kept with insulation, D3 grounding
+co-training, heads warmed up with the backbone frozen, then DAgger. Leaning A + C first. The expert's velocity labels
+are 1 Hz, so a 10 Hz chunk needs the expert data recorded again (no GPU).
+notes: DroneCATS published its benchmark on 2026-11-20 (github.com/naver-ai/DroneCATS, Apache-2.0): AirSim 1.8.1, NH
+plus campus and blocks, 80 single-drone episodes, continuous `go` offsets plus `rotate` and `finished`. Most
+targets are not cars (SUV, cyclist, drone, furniture, small objects). The cyclist is a person, a target class the
+owner has not planned. Whether this changes D6's order is the owner's call. Design and pass criterion follow with the
+owner, question by question.
