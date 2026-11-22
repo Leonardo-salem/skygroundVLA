@@ -1020,3 +1020,10 @@ plus campus and blocks, 80 single-drone episodes, continuous `go` offsets plus `
 targets are not cars (SUV, cyclist, drone, furniture, small objects). The cyclist is a person, a target class the
 owner has not planned. Whether this changes D6's order is the owner's call. Design and pass criterion follow with the
 owner, question by question.
+
+## 2026-11-22 00:29  D6 action-head design postponed by the owner (#130)
+decision (owner): the design discussion waits until the owner has read the guide page and the research notes; it
+starts in the next session, question by question (what it is built for: our suite or DroneCATS; which head; the
+pass criterion). Nothing is queued. DroneCATS's code is cloned to `data/dronecats` (01fa42a) for reading only;
+nothing from it has been run. Its as-is probe is not worth a day of wiring: its forward camera at 1.5 m, indoor
+missions and non-car targets are all new to our top-down car model, so the expected score is near 0.
