@@ -4,7 +4,7 @@ Language-driven drone perception, and later autonomy, with RGB and thermal camer
 ("the white van next to the bus"); the system finds every matching object in the drone's camera view, or reports
 that nothing matches. Later stages follow the confirmed target and fly from language in simulation.
 
-It continues [thermoground](https://github.com/Leonardo-salem/theromoground) (frozen at `v1.0-phase1`), which
+It continues [thermoground](https://github.com/Leonardo-salem/thermoground) (frozen at `v1.0-phase1`), which
 reached test Acc@0.5 88.50 / 87.79 / 83.22 on RGBT-GroundBench with Qwen3.5-4B, RGB and thermal as two images.
 
 The stages, from finding objects in photos to flying from language without GPS, are in
